@@ -41,6 +41,8 @@ rigorous numerical estimation of resonances of transfer operators*,
 
 ## Installation
 
+The manual is at <https://juliaballarithmetic.github.io/CertifiedPseudospectra.jl/dev/>.
+
 ```julia
 ] add CertifiedPseudospectra
 ```
@@ -97,7 +99,7 @@ cert.resolvent_original     # ‖(zI − A)⁻¹‖₂ ≤ 9.904... on the polyg
 ```
 
 The bound is for the polygon; `circle_resolvent_bound` carries it to the circle.
-`docs/dense/pseudospectra.md` describes the other modes: distributed, Ogita-refined, BigFloat and
+`docs/src/dense/pseudospectra.md` describes the other modes: distributed, Ogita-refined, BigFloat and
 parametric.
 
 ## Tests

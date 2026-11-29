@@ -47,7 +47,7 @@ containing `σ_min(T − zI)` over the whole disc, and for the chain the overlap
 ```@docs
 Enclosure
 CertifiedPseudospectra.compute_enclosure
-check_enclosure(::Enclosure)
+CertifiedPseudospectra.check_enclosure(::CertifiedPseudospectra.Enclosure)
 CertifiedPseudospectra.bound_resolvent
 ```
 
@@ -75,8 +75,16 @@ compare_all_configs
 ```@docs
 ResolventBoundConfig
 NormEstimator
+OneInfNorm
+FrobeniusNorm
 DInverseEstimator
+TriBacksub
+NeumannOneInf
+NeumannCollatz2
 CouplingEstimator
+CouplingNone
+CouplingARSolve
+CouplingOffDirect
 config_v1
 config_v2
 config_v2p5

@@ -24,3 +24,5 @@
 *.jpeg
 *.synctex.gz
 bench/figures/
+/docs/Manifest.toml
+/docs/build/
