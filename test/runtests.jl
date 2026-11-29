@@ -488,4 +488,20 @@ end
     end
 end
 
+# The dense pseudospectra code that was BallArithmetic's, with its tests from there
+@testset "dense" begin
+    include("dense/test_pseudospectra.jl")
+    include("dense/test_block_resolvent_floor.jl")
+    include("dense/test_svd_frame_floor.jl")
+    include("dense/test_pseudospectrum_cells.jl")
+    include("dense/test_sylvester_resolvent.jl")
+    include("dense/test_gram_transform.jl")
+    include("dense/test_adaptive_arcs_budget.jl")
+    include("dense/test_log_io.jl")
+    include("dense/test_certifscripts.jl")
+    include("dense/test_rigour_certifscripts.jl")
+    include("dense/test_from_eigenvalues.jl")
+end
+
 include("test_reproducibility.jl")
+

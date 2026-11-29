@@ -4,21 +4,22 @@ using LinearAlgebra
 using JLD2
 using Base: dirname, mod1
 
-using ..BallArithmetic: Ball, BallMatrix, svdbox, svd_bound_L2_opnorm,
-                        upper_bound_L2_opnorm, inf,
-                        add_up, sub_up, sub_down, mul_up, div_up, div_down, abs_up, dist_up,
-                        sqrt_up, sqrt_down, _float_up, _float_down, _conversion_error,
-                        verified_cholesky,
-                        backward_substitution, forward_substitution,
-                        refine_schur_decomposition,
-                        ogita_svd_refine, OgitaSVDRefinementResult,
-                        rigorous_svd, certify_svd, MiyajimaM1,
+using BallArithmetic: Ball, BallMatrix, svdbox, svd_bound_L2_opnorm,
+                      upper_bound_L2_opnorm, inf,
+                      add_up, sub_up, sub_down, mul_up, div_up, div_down, abs_up, dist_up,
+                      sqrt_up, sqrt_down, _float_up, _float_down, _conversion_error,
+                      verified_cholesky,
+                      backward_substitution, forward_substitution,
+                      refine_schur_decomposition,
+                      ogita_svd_refine, OgitaSVDRefinementResult,
+                      rigorous_svd, certify_svd, MiyajimaM1,
+                      solve_sylvester_oracle
 # Parametric framework
-                        SylvesterResolventResult, ParametricResolventResult,
-                        ResolventBoundConfig, SVDWarmStart,
-                        config_v1, config_v2, config_v2p5, config_v3,
-                        parametric_resolvent_bound, sylvester_resolvent_precompute,
-                        solve_sylvester_oracle, estimate_2norm, OneInfNorm
+using ..RigorousPseudospectra: SylvesterResolventResult, ParametricResolventResult,
+                               ResolventBoundConfig, SVDWarmStart,
+                               config_v1, config_v2, config_v2p5, config_v3,
+                               parametric_resolvent_bound, sylvester_resolvent_precompute,
+                               estimate_2norm, OneInfNorm
 
 export dowork, dowork_ogita, dowork_ogita_bigfloat, adaptive_arcs!, bound_res_original,
        polygon_sagitta, circle_resolvent_bound,

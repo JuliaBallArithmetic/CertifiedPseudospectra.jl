@@ -26,6 +26,7 @@ the place in the paper, never both silently.
 | `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos`, §5.3 depth search (floating point) |
 | `src/splitting.jl` | §5 `certify_split`, `resolvent_floor`, `certify_exterior`, `certify_projector`, entry points |
 | `src/poly_range.jl` | not part of the paper; kept unchanged at the author's request |
+| `src/dense/` | not part of the paper; the dense pseudospectra code moved from BallArithmetic's `src/pseudospectra` (contour enclosures, block and SVD-frame resolvent floors, pseudospectrum cells, the Sylvester resolvent bound, `CertifScripts`), with `ext/DistributedExt.jl`, `test/dense/`, `docs/dense/` |
 | `bench/` | `matrices.jl` gallery, `candidates_compare.jl`, `projector_sweep.jl`, `figures.jl`, `vbd_gallery_plot.jl`, `free_resolvent_plot.jl`, `regime_figure.jl`, `matrixmarket.jl`, `poly_range_compare.jl` |
 
 ## Rigor invariants
@@ -43,10 +44,14 @@ the place in the paper, never both silently.
 - The false forms of the old code must not come back: the floor σ11σ22/(σ11+σ22+max γ) without a
   hypothesis, the localised radius ‖Ñ_{C_i,:}‖ + β₂ (the paper's is Σ_{j}‖Ñ_{C_iC_j}‖ + qβ₂), an
   ∞-norm slack used as a 2-norm one.
-- From BallArithmetic use only the ball types, ball products and sums, and `svdbox`. Its VBD
-  (`schur_newton_vbd`, `miyajima_vbd`, `block_enclosure`), block Schur, projector routines and
-  `upper_bound_L2_opnorm` are not called: the author considers them unreliable (an audit found a
-  false localised radius and an ∞-norm slack used as a 2-norm slack).
+- In the paper's code (everything outside `src/dense/`), from BallArithmetic use only the ball
+  types, ball products and sums, and `svdbox`. Its VBD (`schur_newton_vbd`, `miyajima_vbd`,
+  `block_enclosure`), block Schur and projector routines are not called: the author considers
+  them unreliable.
+- `upper_bound_L2_opnorm` is rigorous (the least of Collatz, √(‖·‖₁‖·‖∞) and Frobenius on
+  `upper_abs`, rounded up) but can be loose: on a wide n×256 Krylov frame it gave 5.34 against a
+  true 1.325 (about √rank), which sank `certify_gap` (log 2026-07-28). Use it where any bound will
+  do; where the size of the bound decides a certificate (couplings, γ), use `svd_bound_L2_opnorm`.
 - In `Threads.@threads` loop bodies, declare `local` every accumulator whose name is also assigned
   outside the loop; otherwise the tasks share it (this happened once in `trace_sweep`).
 - No Ulam operators as test cases or benchmarks.
@@ -60,8 +65,9 @@ julia --project=. bench/candidates_compare.jl # Sylvester vs Newton table
 julia --project=bench bench/figures.jl        # figures (CairoMakie, bench environment)
 ```
 
-Dependencies: the registered BallArithmetic 0.3.0 (not the local checkout), and the standard
-libraries LinearAlgebra, SparseArrays, Random. The `bench/` environment adds CairoMakie and
+Dependencies: BallArithmetic 0.4 (compat `0.4`; not registered yet, so `test/Project.toml` takes
+it from GitHub through `[sources]`; never the local checkout), JLD2, and the standard libraries
+LinearAlgebra, SparseArrays, Random; Distributed is a weak dependency (`ext/DistributedExt.jl`). The `bench/` environment adds CairoMakie and
 `dev`s this package.
 
 ## Data
