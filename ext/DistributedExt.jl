@@ -87,6 +87,12 @@ function _run_certification_distributed(
                 polynomial = polynomial === nothing ? nothing : collect(polynomial))
         end
     end
+    # for the parametric mode without a split index, the Schur form reordered by the circle and
+    # the split at the number of diagonal entries outside it, as in `run_certification_parametric`
+    if use_parametric && parametric_k === nothing
+        schur_data, parametric_k = CertifScripts._schur_ordered_by_circle(A, schur_data, circle,
+            polynomial)
+    end
     setup = CertifScripts._schur_setup(A, schur_data, polynomial)
     schur_matrix = setup.schur_matrix
 
@@ -310,8 +316,7 @@ certification samples in parallel.
 - `Cbound = 1.0`: constant used by [`CertifScripts.bound_res_original`](@ref)
   when translating Schur resolvent bounds to the original matrix.
 - `use_ogita_cache = false`: when `true`, workers use Ogita SVD refinement from
-  cached SVD to speed up evaluation of nearby points. This can provide ~2x speedup
-  when consecutive jobs are for nearby points (which happens naturally during
+  cached SVD at nearby points (consecutive jobs are for nearby points during the
   adaptive bisection of small arcs).
 - `ogita_distance_threshold = 1e-4`: maximum distance between points for Ogita
   cache reuse. Only used when `use_ogita_cache = true`.
@@ -323,13 +328,14 @@ certification samples in parallel.
   to BigFloat using Ogita's algorithm. This is the distributed equivalent of
   `run_certification_ogita` and is required for very small radii (< 10^-15).
 - `target_precision = 256`: BigFloat precision in bits for BigFloat Ogita mode.
-- `max_ogita_iterations = 4`: Ogita iterations for BigFloat refinement. Due to
-  quadratic convergence, 4 iterations from Float64 saturate 256-bit precision.
+- `max_ogita_iterations = 4`: Ogita iterations for BigFloat refinement.
 - `use_parametric = false`: when `true`, workers use the parametric Sylvester-based
   certifier instead of full SVD. This method uses block-diagonalization via
   Sylvester equation and can be more efficient for large matrices.
 - `parametric_k = nothing`: split index for the Schur block decomposition in
-  parametric mode. If `nothing`, automatically selects k ≈ n/4.
+  parametric mode, `1 ≤ k < n`. If `nothing`, chosen as in `run_certification_parametric`: the
+  Schur form is reordered so that its diagonal entries outside `circle` come first, and `k` is
+  their number.
 - `parametric_config = config_v2()`: configuration specifying estimators for
   parametric mode. Options: `config_v1()`, `config_v2()`, `config_v2p5()`, `config_v3()`.
 - `parametric_distance_threshold = 1e-4`: maximum distance for warm-start cache

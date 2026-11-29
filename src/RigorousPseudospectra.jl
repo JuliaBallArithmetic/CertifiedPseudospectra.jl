@@ -2,8 +2,8 @@
     RigorousPseudospectra
 
 Companion code of *The reverse Ritz inclusion: computable bounds on the pseudospectra of an
-operator by those of a finite-rank compression* (I. Nisoli, `~/Write/KrylovPseudospectra/
-draft_dry.tex`). The source files follow the sections of the paper; the docstrings cite its labels.
+operator by those of a finite-rank compression* (I. Nisoli, arXiv:2610.30530). The source files
+follow the sections of the paper; the docstrings cite its labels.
 Everything that is not specific to the paper, the directed rounding, the norm bounds, the singular
 value enclosures, the ball products and the eigenvalue inclusions (`verifyeigall`), is
 BallArithmetic's.
@@ -13,7 +13,7 @@ BallArithmetic's.
     operator.jl      eq:roundA, the operator and its rounding model
     couplings.jl     §3.3 eq:gram; α, the pencil and the factors of prop:almostortho
     farblock.jl      §4 eq:mincert, prop:ladder, eq:sweep, sec:fpsweep (eq:epsP, lem:onestep,
-                     eq:FI, prop:fpchecks, rem:impl, alg:fpsweep)
+                     eq:FI, eq:Ft, eq:FIt, prop:fpchecks, rem:impl, alg:fpsweep)
     frame.jl         §5.1 def:Q (two-sided frame), rem:lanczos (floating point)
     splitting.jl     §5 the certified splitting, the counts through verifyeigall and the
                      homotopy of prop:almostortho, cor:agree, cor:gap, the self-adjoint case

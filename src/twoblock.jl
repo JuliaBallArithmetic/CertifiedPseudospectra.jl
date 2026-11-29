@@ -406,9 +406,11 @@ end
 """
     weyl_pairing(θ, ḡ, γ̄, n) -> NamedTuple
 
-Corollary cor:weyl for Hermitian `A ∈ ℂ^{n×n}`: with `j₊ = #{θ_i > ḡ}`,
+Corollary cor:weyl for Hermitian `A ∈ ℂ^{n×n}`, with the radius `γ̄`: with `j₊ = #{θ_i > ḡ}`,
 `|λ_i − θ_i| ≤ γ̄` for `i ≤ j₊` and `λ_{j₊+1} ≤ ḡ + γ̄` (eigenvalues in decreasing order), and
-symmetrically at the bottom. Needs every interval of `θ` to lie on one side of `ḡ` (and of `−ḡ`);
+symmetrically at the bottom. Corollary cor:weyl gives the smaller radius
+`2γ̄²/(δ_i + (δ_i² + 4γ̄²)^{1/2}) ≤ min(γ̄, γ̄²/δ_i)`, `δ_i = θ_i − ḡ`, for `i ≤ j₊`; that radius
+is not computed here. Needs every interval of `θ` to lie on one side of `ḡ` (and of `−ḡ`);
 the `i`-th largest θ lies in the interval reached by the cumulative counts from the top, which
 gives `λ_i ∈ [lo − γ̄, hi + γ̄]` for that interval. Returns `top` and `bottom` lists of
 `(i, lo, hi)` and the bounds `λ_{j₊+1} ≤ top_rest`, `λ_{n−j₋} ≥ bottom_rest`, or `ok = false`.

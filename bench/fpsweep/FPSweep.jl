@@ -1,4 +1,4 @@
-# FPSweep: the floating-point trace sweep of draft_lean.tex §3.4 (label sec:fpsweep), with the a
+# FPSweep: the floating-point trace sweep of arXiv:2610.30530, §4.3 (label sec:fpsweep), with the a
 # posteriori certification of Proposition prop:fpchecks.
 #
 #   B = G22 = P⊥ A P⊥,  H = BᵀB,  order m = 2p.

@@ -21,9 +21,9 @@ end
 """
     block_resolvent_floor(vbd) -> BlockResolventFloor
 
-Prepare, from a verified block diagonalisation `vbd` of `A` (the result of
-[`miyajima2014a_schurnewton`](@ref) or of [`schur_gershgorin_enclosure`](@ref), for the standard
-eigenvalue problem; for a result of [`verifyeigall`](@ref) see the method below), a lower bound
+Prepare, from a verified block diagonalisation `vbd` of `A` (the result of BallArithmetic's
+`miyajima2014a_schurnewton` or `schur_gershgorin_enclosure`, for the standard eigenvalue problem;
+for a result of BallArithmetic's `verifyeigall` see the method below), a lower bound
 of `σ_min(A − zI)` that costs `O(number of blocks)` at each `z`. For a ball matrix `A` the bound holds for every matrix of the ball.
 
 # Setting
@@ -74,7 +74,8 @@ end
 """
     block_resolvent_floor(r::VerifyEigAllResult) -> BlockResolventFloor
 
-The same bound from a result of [`verifyeigall`](@ref), with the frame `W := S`, the similarity the algorithm ended with, and the blocks on its clusters.
+The same bound from a result of BallArithmetic's `verifyeigall`, with the frame `W := S`, the
+similarity the algorithm ended with, and the blocks on its clusters.
 
 `S` is a product of floating-point matrices, contained in the ball matrix `r.similarity`, and
 `r.transformed` is a ball matrix containing `M = S⁻¹AS`, so the quantities of the bound are read from it and no residual is formed:
@@ -84,18 +85,23 @@ block itself set to zero, and `β_Λ ≥ ‖M − Λ‖₂` the norm of the ball
 block set to zero. `κ₂(S)` is bounded over the ball `r.similarity` as above.
 
 The bound uses the enclosure of `S⁻¹AS` and a partition, and neither the self-mapping test
-`(R̃ ∘ Y)V_i ⊆ int(XV_i)` of Theorem 2.2 of [Rump2022a](@cite), which is what proves the Jordan
+`(R̃ ∘ Y)V_i ⊆ int(XV_i)` of Theorem 2.2 of Rump (2022), which is what proves the Jordan
 blocks and the invariant subspaces, nor `r.spectrum_covered`: it holds whether or not the clusters
 are certified. When the transformation failed, `r.transformed` is `A` and the frame is the
 identity.
 
-For `method = :miyajima2014a` the matrix `r.transformed` is the one of
-[`_miyajima2014a_alg1`](@ref). For a result of the pencil `A x = λ B x` it contains `S⁻¹B⁻¹AS`,
-and the bound is then a lower bound of `σ_min(B⁻¹A − zI)`.
+For `method = :miyajima2014a` the matrix `r.transformed` is the one of BallArithmetic's private
+`_miyajima2014a_alg1`. For a result of the pencil `A x = λ B x` it contains `S⁻¹B⁻¹AS`, and the
+bound is then a lower bound of `σ_min(B⁻¹A − zI)`.
 
-The enclosure of `S⁻¹AS` and the clustering are those of [Rump2022a](@cite), where `S⁻¹AS` is
+The enclosure of `S⁻¹AS` and the clustering are those of Rump (2022), where `S⁻¹AS` is
 enclosed by a verified linear solve that also proves `S` nonsingular; the bound read off it is the
 one of the method above.
+
+# Reference
+
+S. M. Rump, *Verified error bounds for all eigenvalues and eigenvectors of a matrix*, SIAM Journal
+on Matrix Analysis and Applications 43(4) (2022) 1736–1754, doi:10.1137/21M1451440.
 """
 function block_resolvent_floor(r::VerifyEigAllResult{T, CT}) where {T, CT}
     M = r.transformed

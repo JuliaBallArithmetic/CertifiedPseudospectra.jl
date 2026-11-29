@@ -889,6 +889,14 @@ circle lies outside the polygon, by up to `r(1 − cos(π/N))` for `N` initial s
 of the spectrum in that sliver, or just outside the circle, can make the resolvent on the circle
 far larger than on the polygon. Any statement drawn from the bound (a Riesz projector, a count of
 eigenvalues, a region free of spectrum) is therefore one about the polygon and its interior.
+
+# Reference
+
+I. Nisoli, *Certified spectral approximation of transfer operators and the Gauss map*,
+arXiv:2602.19435 (2026): the Lipschitz bound is its `lem:sigmin-lipschitz-2`, the bisection its
+`rem:adaptive-sampling`. Its `prop:triangular-circle`, for equispaced samples on the circle
+with the chord `2ρ sin(π/2m)`, is not what is computed here. The same mesh argument is Lemma 5.7
+(`lem:meshingSVD5`) of Blumenthal, Nisoli and Taylor-Crush, arXiv:2507.09021.
 """
 function bound_resolvent_schur(l2pseudo, η)
     if !(η < 1)
@@ -930,6 +938,11 @@ and for `M h < 1` the resolvent on the circle is at most `M/(1 − M h)`. The sa
 matrix in place of `T`, so it applies equally to a bound for the original matrix. Nothing is
 assumed about where the spectrum is: when `M h ≥ 1` the polygon bound does not exclude a point of
 the spectrum between the polygon and the circle, and the result is `Inf`.
+
+# Reference
+
+The Lipschitz bound is `lem:sigmin-lipschitz-2` of I. Nisoli, *Certified spectral approximation of transfer operators and the Gauss map*,
+arXiv:2602.19435 (2026).
 """
 function circle_resolvent_bound(M::Real, circle::CertificationCircle)
     (isfinite(M) && M >= 0) || return Inf
@@ -948,7 +961,7 @@ contour whose points satisfy `|z| ≤ zmax`. Returns `Inf` when the hypothesis b
 
 A. Blumenthal, I. Nisoli and T. Taylor-Crush, *A pseudospectral approach to rigorous numerical
 estimation of resonances of transfer operators*, Found. Comput. Math. (accepted; arXiv:2507.09021),
-Lemma 5.1. With `r_B(z) := ‖(z − B)⁻¹‖`:
+Lemma 5.1 (`prop:approxSchur5`). With `r_B(z) := ‖(z − B)⁻¹‖`:
 
 > Let `M = Z T Z* + E_M` (26) and `I = Z Z* + E_Z` (27), and assume
 > `‖E_M‖, ‖E_Z‖ ≤ ϵ` and `‖Z‖, ‖Z⁻¹‖ ≤ 1 + ϵ`. Suppose `z ∈ ℂ ∖ σ(T)` is such that
@@ -999,11 +1012,13 @@ provided both denominators are positive; `Inf` otherwise. It is sharper than
 The route is that of Section 3.1 of
 
 I. Nisoli, *Certified spectral approximation of transfer operators and the Gauss map*,
-arXiv:2602.19435 (2026): with the proxy `S₀ := Q T Q*` and `E := A − S₀`, Lemma 3.2 there
-(a Neumann series) gives `‖(zI − A)⁻¹‖ ≤ ‖(zI − S₀)⁻¹‖/(1 − ‖(zI − S₀)⁻¹‖‖E‖)`, and Theorem 3.4
-combines it with a bound of `‖(zI − S₀)⁻¹‖` by `‖(zI − T)⁻¹‖`.
+arXiv:2602.19435 (2026): with the proxy `S₀ := Q T Q*` and `E := A − S₀` (its `eq:S0-def`),
+Lemma 3.2 there (`lem:resolvent-bridge-S0`, a Neumann series) gives
+`‖(zI − A)⁻¹‖ ≤ ‖(zI − S₀)⁻¹‖/(1 − ‖(zI − S₀)⁻¹‖‖E‖)`, and Theorem 3.4
+(`thm:schur-to-resolvent-generic`) combines it with a bound of `‖(zI − S₀)⁻¹‖` by
+`‖(zI − T)⁻¹‖`.
 
-That second bound is NOT taken from the paper. Its Lemma 3.3 states
+That second bound is NOT taken from the paper. Its Lemma 3.3 (`lem:resolvent-S0-via-T`) states
 `‖(zI − S₀)⁻¹‖ ≤ κ(Q)²‖(zI − T)⁻¹‖` for every `z`, and the proof writes `S₀ = U(HTH)U*` for the
 polar decomposition `Q = UH` and then inverts `zI − HTH` as `H(zI − T)H`. These differ by
 `z(I − H²)`: `Q T Q*` is similar to `T` only when `Q` is unitary. For `Q = √1.001·I`,
@@ -1251,6 +1266,13 @@ is provided (coefficients in ascending order), `errT` bounds `‖Z p(T) Z* − p
 
 The precision follows the element type of `A`. For `BigFloat` the decomposition is computed
 directly in that precision by GenericSchur (`_compute_schur_bigfloat_direct`).
+
+# Reference
+
+I. Nisoli, *Certified spectral approximation of transfer operators and the Gauss map*,
+arXiv:2602.19435 (2026): `errF` is `δ` of its `eq:schur-defects`, `norm_Z` and `norm_Z_inv` are the
+bounds of its `eq:Q-cond`, and `errT` is `‖E‖` of its `eq:S0-def`, bounded directly rather than
+through `r_sch` and `C_A` as in its `lem:schur-defect-to-E`.
 """
 function compute_schur_and_error(A::BallMatrix{T}; polynomial = nothing) where {T}
     real(T) === BigFloat && return _compute_schur_bigfloat_direct(A; polynomial)
@@ -1300,20 +1322,45 @@ function _schur_setup(A::BallMatrix, schur_data, polynomial)
     return (; S, errF, errT, norm_Z, norm_Z_inv, coeffs, schur_matrix)
 end
 
-# The Sylvester precomputation of the parametric certifier for the split index k (chosen as n÷4,
-# kept in 2:n−2, when not given).
-function _parametric_setup(schur_matrix::BallMatrix, k, config::ResolventBoundConfig)
+# The Schur data reordered (`ordschur`) so that the diagonal entries of `T` outside `circle` come
+# first, those of `p(T)` when a polynomial is certified, with the defects `errF`, `errT` recomputed
+# for the reordered factors; and the number of those entries, the split index the parametric
+# certifier takes when none is given. Any split gives a valid bound; this one puts the eigenvalues
+# the circle separates in different blocks. When `schur_data` is not given, the Schur factorisation
+# is computed here, in the precision of `A`, as by `compute_schur_and_error`.
+function _schur_ordered_by_circle(A::BallMatrix, schur_data, circle::CertificationCircle,
+        polynomial)
+    coeffs = polynomial === nothing ? nothing : collect(polynomial)
+    RT = real(eltype(A.c))
+    S = schur_data === nothing ? LinearAlgebra.schur(Complex{RT}.(A.c)) : first(schur_data)
+    T, Z = Matrix(S.T), Matrix(S.Z)
+    λ = diag(T)
+    μ = coeffs === nothing ? λ : [evalpoly(l, coeffs) for l in λ]
+    outside = abs.(μ .- circle.center) .> circle.radius
+    n, m = length(λ), count(outside)
+    1 <= m < n || throw(ArgumentError("$(m == 0 ? "no" : "every") diagonal entry of the Schur \
+        factor lies outside the circle, so the circle gives no split; pass `k`"))
+    F = LinearAlgebra.ordschur(LinearAlgebra.Schur(T, Z, λ), outside)
+    opnorm_bound = real(eltype(F.T)) === BigFloat ? upper_bound_L2_opnorm : svd_bound_L2_opnorm
+    defects = _schur_defects(A, BallMatrix(F.Z), BallMatrix(F.T), opnorm_bound;
+        polynomial = coeffs)
+    return (F, defects...), m
+end
+
+# The Sylvester precomputation of the parametric certifier for the split index `k`, which must
+# satisfy 1 ≤ k < n.
+function _parametric_setup(schur_matrix::BallMatrix, k::Integer, config::ResolventBoundConfig)
     n = size(schur_matrix, 1)
-    k_used = clamp(k === nothing ? max(2, n ÷ 4) : Int(k), 2, n - 2)
+    1 <= k < n || throw(ArgumentError("the split index k = $k must satisfy 1 ≤ k < n = $n"))
     all(iszero, schur_matrix.r) ||
         throw(ArgumentError("the parametric certifier needs a Schur factor with zero radius"))
-    precomp = sylvester_resolvent_precompute(Matrix(schur_matrix.c), k_used)
+    precomp = sylvester_resolvent_precompute(Matrix(schur_matrix.c), Int(k))
     precomp.certified ||
         error("Sylvester precomputation failed: $(precomp.failure_reason)")
-    @info "Parametric certification with k=$k_used (n=$n)"
+    @info "Parametric certification with k=$k (n=$n)"
     @info "Configuration: $(config.d_inv_estimator), $(config.coupling_estimator)"
     @info "Sylvester diagnostics: reduction=$(precomp.reduction_factor), penalty=$(precomp.similarity_cond)"
-    return (; k = k_used, precomp)
+    return (; k = Int(k), precomp)
 end
 
 # The refinement of the polygon run in this process with `evaluate(z, index)`; returns the log of
@@ -1389,6 +1436,16 @@ The return value is a named tuple containing the computed Schur form, the
 accumulated certification log, and the resolvent bounds for both the Schur
 factor and the original matrix.  The `gram` field holds the
 [`GramTransform`](@ref) that was applied, or `nothing`.
+
+Both resolvent bounds are for the polygon through the samples (see
+[`bound_resolvent_schur`](@ref)); [`circle_resolvent_bound`](@ref) carries one to the circle.
+
+# Reference
+
+The workflow of I. Nisoli, *Certified spectral approximation of transfer operators and the Gauss map*,
+arXiv:2602.19435 (2026), `subsec:contour-suprema`, with the polygon in place of the
+equispaced circle of its `prop:triangular-circle` and the Schur-to-original step of
+[`bound_res_original`](@ref); `implementation.md` maps the labels.
 """
 function run_certification(A::BallMatrix, circle::CertificationCircle;
         schur_data = nothing, polynomial = nothing, η::Real = 0.5,
@@ -1468,12 +1525,14 @@ function _evaluate_sample_ogita_bigfloat(T_matrix::BallMatrix{ET}, z::Number, id
         cached_V = nothing
 
         if use_cache
-            # Tier 1: Try center SVD cache (always available, good for all points on circle)
+            # Tier 1: the SVD cached at the centre of the circle, used for a point within
+            # `10 distance_threshold` of it, so only on circles of radius below that (1e-3 at the
+            # default threshold, the small circles this mode is for); `run_certification_ogita`
+            # caches it only for such a circle
             if _bf_center_svd_U[] !== nothing && _bf_center_svd_z[] !== nothing
                 z_center = _bf_center_svd_z[]
                 dist_to_center = abs(z_converted - CT(z_center))
-                # Center cache is useful for any point on the circle (within radius + margin)
-                if Float64(dist_to_center) < distance_threshold * 10  # Larger threshold for center
+                if Float64(dist_to_center) < _center_cache_radius(distance_threshold)
                     cache_source = :center
                     cached_U = _bf_center_svd_U[]
                     cached_S = _bf_center_svd_S[]
@@ -1644,21 +1703,20 @@ Optimized BigFloat certification using Ogita SVD refinement.
 This function is specifically designed for BigFloat precision certification where
 computing fresh BigFloat SVDs at each sample point is expensive. Instead, it:
 
-1. Computes Schur decomposition with BigFloat refinement
-2. At each sample point z, computes Float64 SVD of (T - zI)
-3. Refines the Float64 SVD to BigFloat using Ogita's algorithm (3-4 iterations)
-
-Due to quadratic convergence, 4 Ogita iterations from Float64 (~10^-16 error)
-achieve ~10^-64 error, saturating 256-bit precision.
-
-# Performance
-Typically 10-100x faster than computing fresh BigFloat SVDs at each point.
+1. Computes the Schur decomposition of `A` promoted to BigFloat, by
+   [`compute_schur_and_error`](@ref)
+2. At each sample point z, takes, in this order of preference, the BigFloat SVD of the last
+   sample when it is within `1e-4` of z, the one cached at the centre of the circle when z is
+   within `1e-3` of it (computed only for a circle of radius below `1e-3`), or a fresh Float64
+   SVD of `T − zI`
+3. Refines it to BigFloat using Ogita's algorithm (two iterations from the last sample,
+   `max_ogita_iterations` otherwise) and certifies the result
 
 # Arguments
 - `A`: matrix to certify (will be converted to BigFloat BallMatrix)
 - `circle`: CertificationCircle describing the contour
 - `target_precision::Int=256`: precision in bits for BigFloat
-- `max_ogita_iterations::Int=3`: Ogita iterations (3 is optimal for 256-bit precision)
+- `max_ogita_iterations::Int=3`: Ogita iterations
 - `gram`, `gram_factor`, `gram_factor_inv`, `gram_kwargs`: certify in the
   weighted norm `‖x‖_G = √(x*Gx)` — see [`run_certification`](@ref) and
   [`gram_transform`](@ref). The transform is applied *after* promotion to
@@ -1680,10 +1738,15 @@ function run_certification_ogita(A::BallMatrix{T}, circle::CertificationCircle;
 
         @info "Using Ogita refinement optimization for BigFloat certification"
         @info "Target precision: $(target_precision) bits, Ogita iterations: $(max_ogita_iterations)"
-        _cache_center_svd!(setup.schur_matrix, circle, max_ogita_iterations, target_precision)
+        # the centre SVD serves only points within `_center_cache_radius` of the centre: on a
+        # larger circle it would never be read, and it is not computed
+        _clear_bf_ogita_cache!()
+        if circle.radius < _center_cache_radius(1e-4)
+            _cache_center_svd!(setup.schur_matrix, circle, max_ogita_iterations, target_precision)
+        end
 
-        # the evaluator refines, in order of preference, the SVD cached at the centre, the one of
-        # the last nearby sample, or a fresh Float64 SVD
+        # the evaluator refines, in order of preference, the SVD of the last nearby sample, the one
+        # cached at the centre, or a fresh Float64 SVD
         certification_log = _run_serial(circle, η; check_interval, log_io) do z, i
             _evaluate_sample_ogita_bigfloat(setup.schur_matrix, z, i;
                 max_iterations = max_ogita_iterations, target_precision)
@@ -1696,8 +1759,13 @@ function run_certification_ogita(A::BallMatrix{T}, circle::CertificationCircle;
     end
 end
 
+# The distance from the centre within which `_evaluate_sample_ogita_bigfloat` starts the Ogita
+# refinement from the SVD cached at the centre, for a sampler whose nearby-point threshold is
+# `distance_threshold`.
+_center_cache_radius(distance_threshold::Real) = 10 * Float64(distance_threshold)
+
 # The SVD of T − cI at the centre c of the circle, refined to BigFloat and cached as a starting
-# point for the Ogita refinement at every sample.
+# point for the Ogita refinement at the samples within `_center_cache_radius` of the centre.
 function _cache_center_svd!(schur_matrix::BallMatrix, circle::CertificationCircle,
         max_ogita_iterations::Integer, target_precision::Integer)
     @info "Computing center SVD at circle center..."
@@ -1734,8 +1802,12 @@ norm, which can be more efficient than full SVD for large matrices.
 - `circle`: [`CertificationCircle`](@ref) describing the contour.
 
 # Keyword Arguments
-- `k::Union{Nothing, Int}=nothing`: Split index for the Schur block decomposition.
-  If `nothing`, automatically selects k ≈ n/4.
+- `k::Union{Nothing, Int}=nothing`: split index of the Schur factor, `1 ≤ k < n`. If
+  `nothing`, the Schur form is reordered (`ordschur`) so that its diagonal entries outside
+  `circle` (those of `p(T)` with `polynomial`) come first, the defects `errF`, `errT` are
+  recomputed for the reordered factors, and `k` is the number of those entries; an
+  `ArgumentError` is raised when there are none, or no others. A given `k` is used on the Schur
+  form as computed (or as passed in `schur_data`), not reordered.
 - `config::ResolventBoundConfig=config_v2()`: Configuration specifying estimators.
   Options: `config_v1()`, `config_v2()`, `config_v2p5()`, `config_v3()`.
 - `polynomial = nothing`: optional coefficients for polynomial certification.
@@ -1774,6 +1846,9 @@ function run_certification_parametric(A::BallMatrix{T}, circle::CertificationCir
     η = _check_driver_args(η, check_interval)
     A, gram_info = _prepare_gram(A, gram, gram_factor, gram_factor_inv, schur_data;
         gram_kwargs...)
+    if k === nothing
+        schur_data, k = _schur_ordered_by_circle(A, schur_data, circle, polynomial)
+    end
     setup = _schur_setup(A, schur_data, polynomial)
     par = _parametric_setup(setup.schur_matrix, k, config)
 

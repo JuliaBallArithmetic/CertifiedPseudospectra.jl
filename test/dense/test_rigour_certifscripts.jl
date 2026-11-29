@@ -190,17 +190,46 @@ _rc_circle_max(d, c, r; n = 200_000) =
 
         # C2, the parametric driver: the bound it returns must hold on the polygon. The audit's
         # matrix: an eigenvalue 1e-6 outside the circle, between two vertices, which the leading
-        # block alone does not see. Either the run fails loudly or its bound is one.
+        # block alone does not see. The default split reorders that eigenvalue into the leading
+        # block, k = 1, and the run must complete with a bound that holds.
         N = 256
         pp = (1 + 1e-6) * cis(π / N)
         d = ComplexF64[0, 0.3, pp, -0.2]
         circle = _RC.CertificationCircle(0.0, 1.0; samples = N)
-        out = try
-            _RC.run_certification_parametric(Matrix(Diagonal(d)), circle; η = 0.5, log_io = devnull)
-        catch e
-            e
-        end
-        @test out isa Exception || out.resolvent_schur >= _rc_polygon_max(d, 0.0, 1.0, N) * (1 - 1e-9)
+        out = _RC.run_certification_parametric(Matrix(Diagonal(d)), circle; η = 0.5,
+            log_io = devnull)
+        @test out.k == 1
+        @test out.schur.T[1, 1] ≈ pp
+        @test out.resolvent_schur >= _rc_polygon_max(d, 0.0, 1.0, N) * (1 - 1e-9)
+    end
+
+    # the default split of the parametric driver: the Schur form reordered by the circle, k the
+    # number of diagonal entries outside it, the defects those of the reordered factorisation
+    @testset "run_certification_parametric: the default split is the circle's" begin
+        d = ComplexF64[0.1, 0.2, 2.0, -1.5, 0.3]
+        A = Matrix(Diagonal(d)) + diagm(1 => fill(0.05 + 0.0im, 4))
+        circle = _RC.CertificationCircle(0.0, 1.0; samples = 32)
+        out = _RC.run_certification_parametric(A, circle; log_io = devnull)
+        @test out.k == 2
+        @test all(abs.(diag(out.schur.T)[1:2]) .> 1) && all(abs.(diag(out.schur.T)[3:5]) .< 1)
+        @test opnorm(out.schur.Z * out.schur.T * out.schur.Z' - A) <= out.errT
+        @test opnorm(out.schur.Z' * out.schur.Z - I) <= out.errF
+        ref = maximum(z -> opnorm(inv(z * I - A)), (cis(2π * t) for t in range(0, 1; length = 2001)))
+        @test out.resolvent_original >= ref * (1 - 1e-9)
+        # the 20×20 matrix of the manual, on which the former default k = n ÷ 4 = 5 did not
+        # complete in two minutes
+        B = diagm(0 => 0.5 .^ (0:19), 1 => fill(0.1, 19))
+        c75 = _RC.CertificationCircle(0.0, 0.75; samples = 64)
+        r = _RC.run_certification_parametric(B, c75; log_io = devnull)
+        @test r.k == 1
+        @test isfinite(r.resolvent_original)
+        # no split from the circle, and a split index out of range
+        @test_throws ArgumentError _RC.run_certification_parametric(A,
+            _RC.CertificationCircle(0.0, 5.0; samples = 8); log_io = devnull)
+        @test_throws ArgumentError _RC.run_certification_parametric(A,
+            _RC.CertificationCircle(0.0, 0.01; samples = 8); log_io = devnull)
+        @test_throws ArgumentError _RC.run_certification_parametric(A, circle; k = 5,
+            log_io = devnull)
     end
 
     # the BigFloat driver with Ogita refinement was exported and named in no test (export audit,

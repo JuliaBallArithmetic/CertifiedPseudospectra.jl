@@ -19,11 +19,11 @@ DistributedExt = "Distributed"
 [compat]
 BallArithmetic = "0.4"
 JLD2 = "0.6"
-Distributed = "1.10"
-LinearAlgebra = "1.10"
-Random = "1.10"
-SparseArrays = "1.10"
-julia = "1.10"
+Distributed = "1.11"
+LinearAlgebra = "1.12"
+Random = "1.11"
+SparseArrays = "1.12"
+julia = "1.12"
 
 [extras]
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
