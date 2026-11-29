@@ -1,6 +1,6 @@
 using BallArithmetic
-using RigorousPseudospectra
-using RigorousPseudospectra: block_resolvent_floor, pseudospectrum_cells, sigma_min_floor, sigma_min_upper, svd_frame_floor
+using CertifiedPseudospectra
+using CertifiedPseudospectra: block_resolvent_floor, pseudospectrum_cells, sigma_min_floor, sigma_min_upper, svd_frame_floor
 using LinearAlgebra
 using Random
 using Test
@@ -69,7 +69,7 @@ using Test
     @testset "bounds from a singular value computation: the undecided cells follow the level curve" begin
         A = randn(rng, 5, 5)
         bA = BallMatrix(A)
-        lower = z -> (σ = svdbox(RigorousPseudospectra._shifted_ball(ComplexF64(z), bA));
+        lower = z -> (σ = svdbox(CertifiedPseudospectra._shifted_ball(ComplexF64(z), bA));
         max(0.0, minimum(mid(x) - rad(x) for x in σ)))
         upper = z -> sigma_min_upper(bA, z)
         ε = 0.2

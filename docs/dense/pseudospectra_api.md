@@ -46,9 +46,9 @@ containing `σ_min(T − zI)` over the whole disc, and for the chain the overlap
 
 ```@docs
 Enclosure
-RigorousPseudospectra.compute_enclosure
+CertifiedPseudospectra.compute_enclosure
 check_enclosure(::Enclosure)
-RigorousPseudospectra.bound_resolvent
+CertifiedPseudospectra.bound_resolvent
 ```
 
 ## The resolvent of a block upper triangular matrix

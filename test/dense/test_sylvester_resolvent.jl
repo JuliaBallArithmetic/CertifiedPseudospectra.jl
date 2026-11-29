@@ -2,8 +2,8 @@ using Test
 using LinearAlgebra
 using Random
 using BallArithmetic
-using RigorousPseudospectra
-using RigorousPseudospectra: CouplingARSolve, CouplingNone, FrobeniusNorm, NeumannCollatz2, NeumannOneInf, OneInfNorm, ResolventBoundConfig, SVDWarmStart, TriBacksub, compare_all_configs, config_v1, config_v2, config_v2p5, config_v3, estimate_2norm, find_optimal_split, parametric_resolvent_bound, sylvester_resolvent_precompute
+using CertifiedPseudospectra
+using CertifiedPseudospectra: CouplingARSolve, CouplingNone, FrobeniusNorm, NeumannCollatz2, NeumannOneInf, OneInfNorm, ResolventBoundConfig, SVDWarmStart, TriBacksub, compare_all_configs, config_v1, config_v2, config_v2p5, config_v3, estimate_2norm, find_optimal_split, parametric_resolvent_bound, sylvester_resolvent_precompute
 
 @testset "Sylvester Resolvent Bound" begin
     Random.seed!(20261010)

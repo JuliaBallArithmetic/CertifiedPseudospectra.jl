@@ -2,8 +2,8 @@
 # (`CertifScripts`, `block_resolvent_floor`, `sigma_min_floor`), copied unchanged with the
 # helpers they use; each section names the file and lines it was taken from.
 using BallArithmetic
-using RigorousPseudospectra
-using RigorousPseudospectra: block_resolvent_floor, resolvent_bound, sigma_min_floor
+using CertifiedPseudospectra
+using CertifiedPseudospectra: block_resolvent_floor, resolvent_bound, sigma_min_floor
 using LinearAlgebra
 using Random
 using Test
@@ -11,7 +11,7 @@ using Test
 # test_spectral_projector_enclosure.jl, lines 9-110 (the whole file's testset)
 @testset "Spectral projector and coefficient: enclosure of the projector of A" begin
     Random.seed!(20261011)
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     function exact_projector(A, inside)            # `inside(λ)` selects the eigenvalues
         setprecision(BigFloat, 512) do
@@ -129,7 +129,7 @@ end
             end
             return v * transpose(u)
         end
-        CS = RigorousPseudospectra.CertifScripts
+        CS = CertifiedPseudospectra.CertifScripts
         n = 6
         for trial in 1:3
             Ac = Matrix(Diagonal(ComplexF64.([3.0, 0.5, -0.5, 1im, -1im, 0.2 + 0.3im]))) +

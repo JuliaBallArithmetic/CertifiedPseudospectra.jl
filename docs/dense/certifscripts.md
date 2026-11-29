@@ -7,5 +7,5 @@ sample point, and the bounds that are prepared once and evaluated cheaply afterw
 modes side by side and says which to use when.
 
 ```@autodocs
-Modules = [RigorousPseudospectra.CertifScripts]
+Modules = [CertifiedPseudospectra.CertifScripts]
 ```

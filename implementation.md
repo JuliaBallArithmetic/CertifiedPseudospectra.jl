@@ -42,7 +42,7 @@ Conventions of the code:
 
 | file | paper |
 |---|---|
-| `src/RigorousPseudospectra.jl` | module, includes and exports; the file-to-section index in its docstring |
+| `src/CertifiedPseudospectra.jl` | module, includes and exports; the file-to-section index in its docstring |
 | `src/twoblock.jl` | §2 `thm:assembly`, `prop:blockdom`, `eq:farshort`, `prop:complete`, `prop:count` and `rem:cover` (circle and union covers), `prop:projector` (the formula), `cor:selfadj`, `cor:weyl` |
 | `src/operator.jl` | `eq:roundA`: the operator and its rounding model |
 | `src/couplings.jl` | §3.3 `eq:gram`; `eq:alpha`; the pencil and the factors of `prop:almostortho` |

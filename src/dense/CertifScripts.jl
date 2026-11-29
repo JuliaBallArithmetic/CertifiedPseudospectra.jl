@@ -15,7 +15,7 @@ using BallArithmetic: Ball, BallMatrix, svdbox, svd_bound_L2_opnorm,
                       rigorous_svd, certify_svd, MiyajimaM1,
                       solve_sylvester_oracle
 # Parametric framework
-using ..RigorousPseudospectra: SylvesterResolventResult, ParametricResolventResult,
+using ..CertifiedPseudospectra: SylvesterResolventResult, ParametricResolventResult,
                                ResolventBoundConfig, SVDWarmStart,
                                config_v1, config_v2, config_v2p5, config_v3,
                                parametric_resolvent_bound, sylvester_resolvent_precompute,

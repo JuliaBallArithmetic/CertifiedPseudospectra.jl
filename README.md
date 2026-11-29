@@ -1,4 +1,4 @@
-# RigorousPseudospectra.jl
+# CertifiedPseudospectra.jl
 
 Certified bounds on pseudospectra, resolvents and eigenvalue counts of matrices and of linear
 operators given by `x ↦ Ax` and `x ↦ A*x`, in ball arithmetic on
@@ -26,7 +26,7 @@ src/helper.jl      floating-point estimates of a run's parameters, before it is 
 
 **Dense certification** (`src/dense/`), moved from BallArithmetic: contour enclosures, block and
 SVD-frame resolvent floors, pseudospectrum cells, the resolvent bound of a block triangular
-matrix through a Sylvester similarity, and `RigorousPseudospectra.CertifScripts`, the Schur-based
+matrix through a Sylvester similarity, and `CertifiedPseudospectra.CertifScripts`, the Schur-based
 certification of the resolvent on a circle, with a Distributed extension
 (`ext/DistributedExt.jl`). `CertifScripts` is the validated linear algebra of I. Nisoli,
 *Certified spectral approximation of transfer operators and the Gauss map*,
@@ -42,7 +42,7 @@ rigorous numerical estimation of resonances of transfer operators*,
 ## Installation
 
 ```julia
-] add RigorousPseudospectra
+] add CertifiedPseudospectra
 ```
 
 The package requires Julia 1.12 or later and BallArithmetic 0.4; it also depends on JLD2 and the
@@ -58,7 +58,7 @@ singular vectors on each side); nothing about it needs to be certified, since ev
 certificate uses is certified for the frame actually given.
 
 ```julia
-using RigorousPseudospectra, LinearAlgebra
+using CertifiedPseudospectra, LinearAlgebra
 
 n = 200
 A = diagm(0 => 0.5 .^ (0:(n - 1)), 1 => fill(0.1, n - 1))
@@ -82,13 +82,13 @@ stored, `certify_split(Amul, Aadj, n, Q; epsA)` takes the two applications and t
 ## The dense certification of the resolvent on a circle
 
 `run_certification` lives in the submodule `CertifScripts`, which is loaded with
-`using RigorousPseudospectra.CertifScripts`. It computes a Schur form `A = ZTZ*` with certified
+`using CertifiedPseudospectra.CertifScripts`. It computes a Schur form `A = ZTZ*` with certified
 defects, covers the circle adaptively by a polygon through sample points, encloses
 `σ_min(T − zI)` at each sample, and carries the bound back to `A`.
 
 ```julia
-using RigorousPseudospectra, LinearAlgebra
-using RigorousPseudospectra.CertifScripts
+using CertifiedPseudospectra, LinearAlgebra
+using CertifiedPseudospectra.CertifScripts
 
 n = 20
 A = diagm(0 => 0.5 .^ (0:(n - 1)), 1 => fill(0.1, n - 1))

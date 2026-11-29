@@ -5,8 +5,8 @@ using Distributed: RemoteException
 using Base: dirname
 
 using BallArithmetic
-using RigorousPseudospectra
-import RigorousPseudospectra.CertifScripts
+using CertifiedPseudospectra
+import CertifiedPseudospectra.CertifScripts
 
 const _RemoteJob = Tuple{Int, ComplexF64}
 
@@ -16,8 +16,8 @@ function _load_certification_dependencies(pids)
             Distributed.@async Distributed.remotecall_eval(Main, pid, :(begin
                 using LinearAlgebra
                 using BallArithmetic
-                using RigorousPseudospectra
-                using RigorousPseudospectra.CertifScripts
+                using CertifiedPseudospectra
+                using CertifiedPseudospectra.CertifScripts
             end))
         end
     end
@@ -64,7 +64,7 @@ function _run_certification_distributed(
         # Parametric Sylvester-based certifier options
         use_parametric::Bool = false,
         parametric_k::Union{Nothing, Integer} = nothing,
-        parametric_config::RigorousPseudospectra.ResolventBoundConfig = RigorousPseudospectra.config_v2(),
+        parametric_config::CertifiedPseudospectra.ResolventBoundConfig = CertifiedPseudospectra.config_v2(),
         parametric_distance_threshold::Real = 1e-4,
         # Gram-weighted certification options
         gram = nothing, gram_factor = nothing, gram_factor_inv = nothing,
@@ -345,7 +345,7 @@ certification samples in parallel.
   change of variables `Ã = L·A·L⁻¹` with `G = L*L`. The transform is applied
   once on the driver before the Schur reduction, so workers are unaffected and
   no extra state is shipped to them. See
-  [`RigorousPseudospectra.CertifScripts.gram_transform`](@ref).
+  [`CertifiedPseudospectra.CertifScripts.gram_transform`](@ref).
 - `gram_factor = nothing`, `gram_factor_inv = nothing`, `gram_kwargs = (;)`:
   precomputed factor data and extra options forwarded to `gram_transform`.
 

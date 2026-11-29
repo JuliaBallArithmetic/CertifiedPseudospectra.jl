@@ -1,11 +1,11 @@
 # The flag of the two result types that moved from BallArithmetic: BallArithmetic's `iscertified`
 # reads it, and the spelling it had in BallArithmetic 0.3.0 still resolves with a deprecation
-# warning (src/RigorousPseudospectra.jl). Taken from BallArithmetic's test/test_iscertified.jl.
+# warning (src/CertifiedPseudospectra.jl). Taken from BallArithmetic's test/test_iscertified.jl.
 
 using Test
 using BallArithmetic
-using RigorousPseudospectra
-using RigorousPseudospectra: sylvester_resolvent_precompute, parametric_resolvent_bound,
+using CertifiedPseudospectra
+using CertifiedPseudospectra: sylvester_resolvent_precompute, parametric_resolvent_bound,
                              SylvesterResolventResult, ParametricResolventResult
 using LinearAlgebra
 using Random

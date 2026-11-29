@@ -15,7 +15,7 @@
 # with `name` a key of CONFIGS. A second argument `redraw` draws again from the serialised grid,
 # which is what a change to the contour levels needs.
 
-using RigorousPseudospectra
+using CertifiedPseudospectra
 using CairoMakie
 using LinearAlgebra
 using Printf

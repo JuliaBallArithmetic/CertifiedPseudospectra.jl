@@ -1,5 +1,5 @@
 """
-    RigorousPseudospectra
+    CertifiedPseudospectra
 
 Companion code of *The reverse Ritz inclusion: computable bounds on the pseudospectra of an
 operator by those of a finite-rank compression* (I. Nisoli, arXiv:2610.30530). The source files
@@ -23,7 +23,7 @@ BallArithmetic's.
                      contour enclosures, block and SVD-frame resolvent floors, pseudospectrum
                      cells, the Sylvester-based resolvent bound, and `CertifScripts`
 """
-module RigorousPseudospectra
+module CertifiedPseudospectra
 
 using LinearAlgebra
 using SparseArrays

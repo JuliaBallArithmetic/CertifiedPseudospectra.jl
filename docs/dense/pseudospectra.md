@@ -6,23 +6,23 @@ matrix on a circle of the complex plane.
 ## Overview
 
 Every driver computes a Schur form `A = ZTZ*` with certified defects
-([`compute_schur_and_error`](@ref RigorousPseudospectra.CertifScripts.compute_schur_and_error)),
+([`compute_schur_and_error`](@ref CertifiedPseudospectra.CertifScripts.compute_schur_and_error)),
 refines adaptively a polygon inscribed in the circle until every side is accepted, encloses
 `σ_min(T − zI)` at each vertex, and returns a bound of `‖(zI − T)⁻¹‖₂` on the polygon
 (`resolvent_schur`) and its transfer to `A` (`resolvent_original`). The drivers differ in how the
 enclosure at a vertex is computed and in where the vertices are evaluated. The polygon bound is
 carried to the circle by
-[`circle_resolvent_bound`](@ref RigorousPseudospectra.CertifScripts.circle_resolvent_bound).
+[`circle_resolvent_bound`](@ref CertifiedPseudospectra.CertifScripts.circle_resolvent_bound).
 
 ## Basic Usage
 
-The main entry point is [`run_certification`](@ref RigorousPseudospectra.CertifScripts.run_certification),
-which takes a matrix and a [`CertificationCircle`](@ref RigorousPseudospectra.CertifScripts.CertificationCircle)
+The main entry point is [`run_certification`](@ref CertifiedPseudospectra.CertifScripts.run_certification),
+which takes a matrix and a [`CertificationCircle`](@ref CertifiedPseudospectra.CertifScripts.CertificationCircle)
 defining the contour.
 
 ```julia
-using RigorousPseudospectra, LinearAlgebra
-using RigorousPseudospectra.CertifScripts
+using CertifiedPseudospectra, LinearAlgebra
+using CertifiedPseudospectra.CertifScripts
 
 n = 20
 A = diagm(0 => 0.5 .^ (0:(n - 1)), 1 => fill(0.1, n - 1))
@@ -48,18 +48,18 @@ third argument: a number of workers to start (and stop after the run), a `Worker
 vector of worker ids.
 
 ```julia
-using RigorousPseudospectra, Distributed
-using RigorousPseudospectra.CertifScripts
+using CertifiedPseudospectra, Distributed
+using CertifiedPseudospectra.CertifScripts
 
 addprocs(4)
 result = run_certification(A, circle, workers())
 ```
 
 The extension provides:
-- the worker loop [`dowork`](@ref RigorousPseudospectra.CertifScripts.dowork), fed through
+- the worker loop [`dowork`](@ref CertifiedPseudospectra.CertifScripts.dowork), fed through
   channels;
-- snapshots of a long run, written by [`save_snapshot!`](@ref RigorousPseudospectra.CertifScripts.save_snapshot!)
-  and chosen for resuming by [`choose_snapshot_to_load`](@ref RigorousPseudospectra.CertifScripts.choose_snapshot_to_load);
+- snapshots of a long run, written by [`save_snapshot!`](@ref CertifiedPseudospectra.CertifScripts.save_snapshot!)
+  and chosen for resuming by [`choose_snapshot_to_load`](@ref CertifiedPseudospectra.CertifScripts.choose_snapshot_to_load);
 - the keywords `use_ogita_cache`, `use_bigfloat_ogita` and `use_parametric`, which select on the
   workers the evaluators of the three modes below.
 
@@ -68,7 +68,7 @@ The extension provides:
 Consecutive vertices of the adaptive refinement are close to one another, and the singular value
 decomposition at one of them can be refined at the next by the iteration of Ogita and Aishima
 instead of being computed afresh. In the distributed driver, `use_ogita_cache = true` makes the
-workers ([`dowork_ogita`](@ref RigorousPseudospectra.CertifScripts.dowork_ogita)) refine the
+workers ([`dowork_ogita`](@ref CertifiedPseudospectra.CertifScripts.dowork_ogita)) refine the
 decomposition of the previous point when it is within `ogita_distance_threshold`, falling back to
 a full decomposition when the refined one has relative residual above
 `ogita_quality_threshold`. The refined decomposition is then certified; the refinement changes
@@ -76,18 +76,18 @@ the starting point of the certification, not what is certified.
 
 ### BigFloat mode
 
-[`run_certification_ogita`](@ref RigorousPseudospectra.CertifScripts.run_certification_ogita)
+[`run_certification_ogita`](@ref CertifiedPseudospectra.CertifScripts.run_certification_ogita)
 promotes `A` to `BigFloat` at `target_precision` bits (256 by default), computes the Schur form in
 that precision, and at each vertex refines a singular value decomposition to that precision by
 Ogita's iteration before certifying it; the starting decomposition is the one of a nearby earlier
 vertex when there is one, and a Float64 decomposition otherwise. It is meant for circles on which
 the resolvent is too large for Float64 enclosures to bound `σ_min(T − zI)` away from zero. The
 distributed equivalent is `use_bigfloat_ogita = true`, with the worker
-[`dowork_ogita_bigfloat`](@ref RigorousPseudospectra.CertifScripts.dowork_ogita_bigfloat).
+[`dowork_ogita_bigfloat`](@ref CertifiedPseudospectra.CertifScripts.dowork_ogita_bigfloat).
 
 ### Parametric mode
 
-[`run_certification_parametric`](@ref RigorousPseudospectra.CertifScripts.run_certification_parametric)
+[`run_certification_parametric`](@ref CertifiedPseudospectra.CertifScripts.run_certification_parametric)
 splits the Schur factor as `T = [T₁₁ T₁₂; 0 T₂₂]` at the index `k`, computes once the similarity `S(X) = [I X; 0 I]` of
 [`sylvester_resolvent_precompute`](@ref), and at each vertex evaluates
 [`parametric_resolvent_bound`](@ref), whose certified singular value computation is on the `k×k`
@@ -125,8 +125,8 @@ The distributed equivalent is `use_parametric = true`, with the keywords `parame
 
 ## Helper Functions
 
-- [`points_on`](@ref RigorousPseudospectra.CertifScripts.points_on): sample points on a circle
-- [`set_schur_matrix!`](@ref RigorousPseudospectra.CertifScripts.set_schur_matrix!): the Schur factor a worker evaluates
-- [`configure_certification!`](@ref RigorousPseudospectra.CertifScripts.configure_certification!): the parameters of a run
-- [`bound_res_original`](@ref RigorousPseudospectra.CertifScripts.bound_res_original): the transfer of a bound from `T` to `A`
-- [`poly_from_roots`](@ref RigorousPseudospectra.CertifScripts.poly_from_roots): the coefficients of a polynomial with given roots
+- [`points_on`](@ref CertifiedPseudospectra.CertifScripts.points_on): sample points on a circle
+- [`set_schur_matrix!`](@ref CertifiedPseudospectra.CertifScripts.set_schur_matrix!): the Schur factor a worker evaluates
+- [`configure_certification!`](@ref CertifiedPseudospectra.CertifScripts.configure_certification!): the parameters of a run
+- [`bound_res_original`](@ref CertifiedPseudospectra.CertifScripts.bound_res_original): the transfer of a bound from `T` to `A`
+- [`poly_from_roots`](@ref CertifiedPseudospectra.CertifScripts.poly_from_roots): the coefficients of a polynomial with given roots
