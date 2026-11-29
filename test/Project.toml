@@ -1,5 +1,7 @@
 [deps]
 BallArithmetic = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
+Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
+JLD2 = "033835bb-8acc-5ee8-8aae-3f567f8a3819"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
@@ -10,4 +12,4 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 # read from the active project, which for `Pkg.test` is this one; the top-level project stays
 # free of it to remain registrable. Remove once 0.4 is in the General registry.
 [sources]
-BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "main"}
+BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "ad0c652"}
