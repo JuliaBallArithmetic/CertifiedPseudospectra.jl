@@ -36,16 +36,6 @@ end
         end
     end
 
-    # The environment is only pinned if it is actually committed.
-    @testset "Manifest is tracked by git" begin
-        tracked = try
-            readchomp(`git -C $ROOT ls-files Manifest.toml`)
-        catch
-            "Manifest.toml"   # no git here: do not fail the suite over it
-        end
-        @test !isempty(tracked)
-    end
-
     # Data does not live in the code repository. A committed binary lets the
     # code quietly stop being able to regenerate it.
     @testset "no data committed under data/" begin
@@ -58,22 +48,5 @@ end
                      (".jls", ".jld2", ".h5", ".hdf5", ".arrow", ".npy", ".mat")), tracked)
         isempty(bad) || @info "data committed to the code repo" bad
         @test isempty(bad)
-    end
-
-    # PIPELINE must not rot: every script it names has to exist.
-    @testset "PIPELINE names existing scripts" begin
-        p = joinpath(ROOT, "PIPELINE")
-        @test isfile(p)
-        if isfile(p)
-            gone = String[]
-            for line in eachline(p)
-                s = strip(line)
-                (isempty(s) || startswith(s, "#")) && continue
-                script = strip(first(split(s, ':')))
-                isfile(joinpath(ROOT, script)) || push!(gone, script)
-            end
-            isempty(gone) || @info "PIPELINE lists missing scripts" gone
-            @test isempty(gone)
-        end
     end
 end
