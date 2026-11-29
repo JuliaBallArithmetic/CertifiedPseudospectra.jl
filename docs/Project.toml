@@ -1,0 +1,10 @@
+[deps]
+CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+
+[sources]
+CertifiedPseudospectra = {path = ".."}
+
+[compat]
+Documenter = "1"

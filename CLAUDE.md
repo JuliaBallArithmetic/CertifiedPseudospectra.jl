@@ -23,7 +23,7 @@ the place in the paper, never both silently.
 | `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos`, §5.3 depth search (floating point) |
 | `src/splitting.jl` | §5 `certify_split`, `resolvent_floor`, `certify_exterior`, `certify_projector`, the compression through `verifyeigall`, entry points |
 | `src/helper.jl` | uncertified floating-point estimates of a run's parameters |
-| `src/dense/` | not part of the paper; the dense pseudospectra code moved from BallArithmetic's `src/pseudospectra` (contour enclosures, block and SVD-frame resolvent floors, pseudospectrum cells, the Sylvester resolvent bound, the Gram transform, `CertifScripts`), with `ext/DistributedExt.jl`, `test/dense/`, `docs/dense/` |
+| `src/dense/` | not part of the paper; the dense pseudospectra code moved from BallArithmetic's `src/pseudospectra` (contour enclosures, block and SVD-frame resolvent floors, pseudospectrum cells, the Sylvester resolvent bound, the Gram transform, `CertifScripts`), with `ext/DistributedExt.jl`, `test/dense/`, `docs/src/dense/` |
 | `bench/` | the experiments of the numerics section, listed in `bench/README.md`; `matrices.jl` is the gallery the tests use |
 
 ## Rigor invariants
