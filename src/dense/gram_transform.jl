@@ -99,7 +99,7 @@ end
 
 Widen `A` to radius type `T2`. The conversion is exact only when `T2` carries at least the
 precision of `T` (and, for `BigFloat`, the exponent range), so a narrowing raises: an enclosure
-is narrowed with the outward rounding of [`_gram_convert`](@ref), never here.
+is narrowed with the outward rounding of `_gram_convert`, never here.
 """
 function _gram_promote(A::BallMatrix{T, NT}, ::Type{T2}) where {T, NT, T2 <: AbstractFloat}
     T === T2 && return A
@@ -157,7 +157,7 @@ end
 
 Enclosure of `L⁻¹` for upper (or lower) triangular `L`, by rigorous back-
 (resp. forward-) substitution against the identity.  Tighter than
-[`_verify_inverse`](@ref), but `O(n³)` in scalar ball operations rather than
+`_verify_inverse`, but `O(n³)` in scalar ball operations rather than
 BLAS-speed.
 """
 function _triangular_inverse(L::BallMatrix)
@@ -283,7 +283,7 @@ end
     _gram_residual_bound(G, L)
 
 Rigorous upper bound on `‖L*L - G‖₂ / ‖G‖₂`.  The numerator is bounded with
-[`upper_bound_L2_opnorm`](@ref) over the ball product; the denominator needs a
+BallArithmetic's `upper_bound_L2_opnorm` over the ball product; the denominator needs a
 rigorous *lower* bound on `‖G‖₂`, for which `maxᵢ Gᵢᵢ = maxᵢ eᵢ*Geᵢ` serves for
 Hermitian positive definite `G`.
 """
@@ -315,7 +315,7 @@ Pass the result to [`apply_gram_transform`](@ref), or — more conveniently — 
 `gram` directly as a keyword to `run_certification`, `run_certification_ogita`
 or `run_certification_parametric`, which do both steps for you.
 
-The factor comes from [`verified_cholesky`](@ref), so positive definiteness of
+The factor comes from BallArithmetic's `verified_cholesky`, so positive definiteness of
 `gram` is *proven*, not assumed; the call raises if it cannot be established.
 
 # Keyword Arguments
@@ -338,7 +338,7 @@ The factor comes from [`verified_cholesky`](@ref), so positive definiteness of
 - `radius_type = Float64`: radius type of the enclosures handed to the
   certifier.
 - `arithmetic = BigFloat`: the arithmetic of the verified Cholesky, `BigFloat` or `Float64`,
-  forwarded to [`verified_cholesky`](@ref). The BigFloat factor enclosure is many orders of
+  forwarded to BallArithmetic's `verified_cholesky`. The BigFloat factor enclosure is many orders of
   magnitude tighter (radii ~1e-31 against ~1e-14 for a `Float64` Gram matrix),
   and that tightness propagates straight into `Ã`, so it is worth the cost; the
   transformed matrix is rounded outward to `radius_type` afterwards. `Float64`

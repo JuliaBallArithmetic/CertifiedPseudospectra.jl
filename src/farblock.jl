@@ -14,7 +14,7 @@
 #     ‖x_t − exact‖ ≤ ε_B E_{j,t}(g) + η_B S_t(g),
 #     E_{j,t}(g) = Σ_{s<t} g^{t−1−s} ‖x_s‖,   S_t(g) = Σ_{s<t} g^s,
 # which for t = 2p and η_B = 0 is the paper's E_j(g). Hence, with ν_{j,s} ≥ ‖x_{j,s}‖ certified,
-#     ‖B‖^{2t} ≤ tr H^t ≤ F_t(g) := Σ_j (ν_{j,t} + ε_B E_{j,t}(g) + η_B S_t(g))²       (eq:FI)
+#     ‖B‖^{2t} ≤ tr H^t ≤ F_t(g) := Σ_j (ν_{j,t} + ε_B E_{j,t}(g) + η_B S_t(g))²       (eq:Ft)
 # and, with N1 ≥ max_j ‖x_{j,1}‖₁, N∞ ≥ ‖Σ_j |x_{j,1}|‖∞,
 #     ‖B‖² ≤ I(g) := (N1 + √n(ε_B + η_B))(N∞ + n(ε_B + η_B)).
 # F_t expands into the sums Γ[s,s'] = Σ_j ν_{j,s}ν_{j,s'} and Σ_j ν_{j,s}, s, s' ≤ m: O(m²) scalars,
@@ -295,7 +295,7 @@ end
 # The checks of Proposition prop:fpchecks, evaluated with upward rounding after the sweep
 # ------------------------------------------------------------------------------------------------
 
-"Upper bound of F_t(g) of eq:FI from the running sums."
+"Upper bound of F_t(g) of eq:Ft from the running sums."
 function F_up(S::SweepSums, t::Int, εB, ηB, g)
     # coefficients w_s: w_t = 1, w_s = ε_B g^{t−1−s} for s < t (index s+1 in Γ)
     w = zeros(t + 1)
@@ -325,7 +325,7 @@ end
 """
     I_up(S, t, εB, ηB, g)
 
-Upper bound of `I_{a,t}(g)` of eq:FI, which bounds `‖B‖^{2t} = ‖M_t‖₂²` for `g ≥ ‖B‖`, `M_t` the
+Upper bound of `I_{a,t}(g)` of eq:FIt, which bounds `‖B‖^{2t} = ‖M_t‖₂²` for `g ≥ ‖B‖`, `M_t` the
 matrix of the `t`-th vectors of the chains, by interpolation, `‖M_t‖₂² ≤ ‖M_t‖₁‖M_t‖_∞`
 (eq:interpt). The computed vector `x_{j,t}` is within
 `δ_{j,t} = Σ_{s<t} g^{t−1−s}(εB ν_{j,s} + ηB)` of `M_t e_j` (lem:onestep at each application and
@@ -573,7 +573,7 @@ struct FarBlockCertificate
 end
 
 """
-    certify_far_block(op, Q, fd; order = :auto, order_max = 12, order_tol = 0.05, target = nothing,
+    certify_far_block(op, Q, fd; order = :auto, order_max = 64, order_tol = 0.05, target = nothing,
                       nsamples = 8, blocksize, nthreads) -> FarBlockCertificate
 
 Algorithm alg:fpsweep. The order `m` is `order` if an integer, else predicted from

@@ -1,4 +1,4 @@
-# §3.3 (sec:coupling) and the frame quantities of §5.5 (sec:almostortho): the enclosures that live
+# §3.3 (sec:coupling) and the frame quantities of §5.4 (sec:almostortho): the enclosures that live
 # on objects of size k, computed once per operator and frame.
 #
 #   α ≥ ‖I − Q*Q‖ < 1                        eq:alpha, one ball Gram and svdbox

@@ -509,3 +509,19 @@ end
         end
     end
 end
+
+# The SVD cached at the centre is read only within `_center_cache_radius` of the centre, so
+# `run_certification_ogita` builds it for a small circle and not for a large one.
+@testset "run_certification_ogita: the centre cache only where it is read" begin
+    CS = RigorousPseudospectra.CertifScripts
+    n = 8
+    A = diagm(0 => 0.5 .^ (0:(n - 1)), 1 => fill(0.1, n - 1))
+    small = CS.run_certification_ogita(A, CS.CertificationCircle(0.5, 1e-5; samples = 16);
+        log_io = devnull, target_precision = 128)
+    @test small.cache_stats.center_hits >= 1
+    large = CS.run_certification_ogita(A, CS.CertificationCircle(0.0, 0.75; samples = 16);
+        log_io = devnull, target_precision = 128)
+    @test large.cache_stats.center_hits == 0
+    @test CS._bf_center_svd_U[] === nothing
+    @test isfinite(large.resolvent_original)
+end

@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "If you use RigorousPseudospectra.jl, please cite the paper of the part you use: the reverse Ritz paper for src/*.jl, the Gauss paper (and, for the Schur-to-original step, the BNTC paper) for src/dense/."
+title: "RigorousPseudospectra.jl"
+type: software
+version: 0.1.0
+authors:
+  - family-names: Nisoli
+    given-names: Isaia
+    orcid: "https://orcid.org/0000-0003-2474-594X"
+repository-code: "https://github.com/JuliaBallArithmetic/RigorousPseudospectra.jl"
+license: MIT
+preferred-citation:
+  type: unpublished
+  title: "The reverse Ritz inclusion: computable bounds on the pseudospectra of an operator by those of a finite-rank compression"
+  authors:
+    - family-names: Nisoli
+      given-names: Isaia
+  year: 2026
+  identifiers:
+    - type: other
+      value: "arXiv:2610.30530"
+  url: "https://arxiv.org/abs/2610.30530"
+references:
+  - type: unpublished
+    title: "Certified spectral approximation of transfer operators and the Gauss map"
+    authors:
+      - family-names: Nisoli
+        given-names: Isaia
+    year: 2026
+    identifiers:
+      - type: other
+        value: "arXiv:2602.19435"
+    url: "https://arxiv.org/abs/2602.19435"
+  - type: unpublished
+    title: "A pseudospectral approach to rigorous numerical estimation of resonances of transfer operators"
+    authors:
+      - family-names: Blumenthal
+        given-names: Alex
+      - family-names: Nisoli
+        given-names: Isaia
+      - family-names: Taylor-Crush
+        given-names: Toby
+    year: 2025
+    identifiers:
+      - type: other
+        value: "arXiv:2507.09021"
+    url: "https://arxiv.org/abs/2507.09021"

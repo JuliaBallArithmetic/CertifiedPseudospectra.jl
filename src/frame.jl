@@ -1,5 +1,5 @@
 # §5.1 (sec:frame) and §5.3 (sec:depth): building the frame, in floating point. Nothing in this file
-# is certified, and nothing needs to be (sec:sound): the frame enters the certificate only through
+# is certified, and nothing needs to be (rem:nokrylov): the frame enters the certificate only through
 # P⊥, α, the compression and the couplings, all of which are certified for whatever frame is given;
 # a poor frame makes the method decline, not assert.
 

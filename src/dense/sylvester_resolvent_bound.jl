@@ -49,8 +49,8 @@ the split `T = [T₁₁ T₁₂; 0 T₂₂]` at index `k` and an approximate sol
 - `R`: a `BallMatrix` containing `R`
 
 The flag is called `certified` since version 0.4 and was called `precomputation_success` in
-0.3.0; the old name still resolves, with a deprecation warning, and [`iscertified`](@ref) reads it
-in either version.
+0.3.0; the old name still resolves, with a deprecation warning, and BallArithmetic's
+`iscertified` reads it in either version.
 """
 struct SylvesterResolventResult{T}
     residual_norm::T
@@ -106,7 +106,7 @@ split of `T` at index `k`: `T₁₁ = T[1:k, 1:k]`, `T₂₂ = T[k+1:end, k+1:en
 
 `T` must have exact entries, be zero in the block `[k+1:end, 1:k]`, and have `T₂₂` upper
 triangular. `X_oracle` is the matrix `X` of the similarity; when it is not given,
-[`solve_sylvester_oracle`](@ref) computes one. Any `X` gives a valid bound: the residual
+BallArithmetic's `solve_sylvester_oracle` computes one. Any `X` gives a valid bound: the residual
 `R = T₁₂ + T₁₁X − XT₂₂` is enclosed in ball arithmetic for the `X` used, and its norm and the
 norm of `X` are bounded from above (`upper_bound_L2_opnorm`).
 
@@ -175,12 +175,12 @@ end
 
 How `‖D_z⁻¹‖₂` is bounded for the upper triangular `D_z = zI − T₂₂`.
 
-- `TriBacksub`: the recursion of [`triangular_inverse_two_norm_bound`](@ref)
+- `TriBacksub`: the recursion of BallArithmetic's `triangular_inverse_two_norm_bound`
 - `NeumannOneInf`: `D_z = Δ(I + N)` with `Δ` the diagonal of `D_z` and `N = Δ⁻¹(D_z − Δ)`, so that
   `‖D_z⁻¹‖_p ≤ ‖Δ⁻¹‖_p/(1 − ‖N‖_p)` when `‖N‖_p < 1`, for `p = 1` and `p = ∞`, combined by
   `‖·‖₂ ≤ √(‖·‖₁‖·‖_∞)`
 - `NeumannCollatz2`: the same factorisation in the spectral norm, `‖N‖₂` bounded by
-  [`collatz_upper_bound_L2_opnorm`](@ref) applied to an entrywise upper bound of `|N|`
+  BallArithmetic's `collatz_upper_bound_L2_opnorm` applied to an entrywise upper bound of `|N|`
 """
 @enum DInverseEstimator begin
     TriBacksub
@@ -188,11 +188,11 @@ How `‖D_z⁻¹‖₂` is bounded for the upper triangular `D_z = zI − T₂�
     NeumannCollatz2
 end
 @doc """[`DInverseEstimator`](@ref): `‖D_z⁻¹‖₂` by the recursion of
-[`triangular_inverse_two_norm_bound`](@ref).""" TriBacksub
+BallArithmetic's `triangular_inverse_two_norm_bound`.""" TriBacksub
 @doc """[`DInverseEstimator`](@ref): `‖D_z⁻¹‖₂` by the Neumann bound for `D_z = Δ(I + N)` in the norms 1
 and ∞, combined by `‖·‖₂ ≤ √(‖·‖₁‖·‖_∞)`.""" NeumannOneInf
 @doc """[`DInverseEstimator`](@ref): `‖D_z⁻¹‖₂` by the Neumann bound for `D_z = Δ(I + N)` in the spectral
-norm, `‖N‖₂` bounded by [`collatz_upper_bound_L2_opnorm`](@ref).""" NeumannCollatz2
+norm, `‖N‖₂` bounded by BallArithmetic's `collatz_upper_bound_L2_opnorm`.""" NeumannCollatz2
 
 """
     CouplingEstimator
@@ -341,8 +341,8 @@ the `config` used. When `certified` is `false` the numbers are `Inf` and `failur
 step did not apply.
 
 The flag is called `certified` since version 0.4 and was called `success` in 0.3.0; the
-old name still resolves, with a deprecation warning, and [`iscertified`](@ref) reads it in either
-version.
+old name still resolves, with a deprecation warning, and BallArithmetic's `iscertified` reads it
+in either version.
 """
 struct ParametricResolventResult{T}
     z::Complex{T}
@@ -362,8 +362,8 @@ end
 
 An approximate singular value decomposition of `zI − T₁₁` at a nearby point, given to
 [`parametric_resolvent_bound`](@ref) in place of a fresh decomposition at the current point:
-`U`, `Σ` and `V` are passed to [`ogita_svd_refine`](@ref), the refinement of
-[OgitaAishima2020](@cite), for two iterations, and the refined triple is then certified by
+`U`, `Σ` and `V` are passed to BallArithmetic's `ogita_svd_refine`, the refinement of
+Ogita and Aishima (2020), for two iterations, and the refined triple is then certified by
 `certify_svd`.
 
 It changes the approximation the certificate is computed from and nothing else. The certified
@@ -371,6 +371,12 @@ enclosure of the singular values is of the ball matrix `zI − T₁₁`, whateve
 a warm start that has drifted from the current point gives a wider enclosure of the same singular
 values, and `parametric_resolvent_bound` then declines when the resulting `σ_min` is not proved
 positive.
+
+# Reference
+
+T. Ogita and K. Aishima, *Iterative refinement for singular value decomposition based on matrix
+multiplication*, Journal of Computational and Applied Mathematics 369 (2020) 112512,
+doi:10.1016/j.cam.2019.112512.
 """
 struct SVDWarmStart{UT, ST, VT}
     U::UT
@@ -394,13 +400,13 @@ With `S(X)⁻¹TS(X) = [T₁₁ R; 0 T₂₂]`, `R = T₁₂ + T₁₁X − XT�
     ‖(zI − T)⁻¹‖₂ ≤ κ₂(S(X)) ( ‖A_z⁻¹‖₂ + ‖D_z⁻¹‖₂ + ‖A_z⁻¹RD_z⁻¹‖₂ ).
 
 It is the bound for a block triangular matrix after a similarity, so it carries the condition
-number `κ₂(S(X)) = ψ(‖X‖₂)²` ([`psi_squared`](@ref)) where the bound computed directly on `T`
-carries none; in exchange the certified singular value computation is on the `k×k` block only.
+number `κ₂(S(X)) = ψ(‖X‖₂)²` (BallArithmetic's `psi_squared`) where the bound computed directly
+on `T` carries none; in exchange the certified singular value computation is on the `k×k` block only.
 
 # The terms
 
 1. `‖A_z⁻¹‖₂ ≤ 1/σ`, `σ` a certified lower bound of the smallest singular value of the ball
-   matrix `zI − T₁₁` ([`rigorous_svd`](@ref) with the method of `config`).
+   matrix `zI − T₁₁` (BallArithmetic's `rigorous_svd` with the method of `config`).
 2. `‖D_z⁻¹‖₂` by the [`DInverseEstimator`](@ref) of `config`.
 3. `‖A_z⁻¹RD_z⁻¹‖₂` by the [`CouplingEstimator`](@ref) of `config`.
 

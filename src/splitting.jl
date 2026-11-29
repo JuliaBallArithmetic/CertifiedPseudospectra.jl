@@ -420,7 +420,9 @@ end
     certify_gap(sc, R; kwargs...) -> NamedTuple
 
 Corollary cor:gap: if G11 has exactly one eigenvalue of modulus `> R` and the exterior count is
-certified, so does A, and every other eigenvalue of A satisfies `|λ| ≤ R`.
+certified, so does A, and every other eigenvalue of A satisfies `|λ| < R`, since the hypothesis of
+prop:count certified on `|z| = R` leaves no eigenvalue on the circle. `certified` is true exactly
+when the hypothesis holds on the whole circle and the count is one.
 """
 function certify_gap(sc::SplitCertificate, R::Real; kwargs...)
     ext = certify_exterior(sc, R; kwargs...)

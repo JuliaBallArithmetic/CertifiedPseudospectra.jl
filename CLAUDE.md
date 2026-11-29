@@ -4,8 +4,9 @@ Guidance for Claude Code in this repository.
 
 ## What this is
 
-The companion code of `~/Write/KrylovPseudospectra/draft_lean.tex` (Nisoli, *Certified pseudospectra
-and faithful Krylov reductions for implicitly defined linear operators on Hilbert spaces*). The
+The companion code of `~/Write/KrylovPseudospectra/main.tex` (Nisoli, *The reverse Ritz inclusion:
+computable bounds on the pseudospectra of an operator by those of a finite-rank compression*,
+arXiv:2610.30530). The
 source is laid out by the sections of the paper and every docstring cites the labels it
 implements; `implementation.md` is the label-by-label map, with every departure from the paper.
 When the paper and the code disagree, the paper is the specification: change the code, or report
@@ -15,19 +16,15 @@ the place in the paper, never both silently.
 
 | file | paper |
 |---|---|
-| `src/rounding.jl` | directed rounding for scalars (`addu`, `mulu`, `sqrtd`, …, `gammau`) |
-| `src/normbounds.jl` | `opnorm_up`, `frobenius_up`, `interp_up` for ball matrices |
-| `src/svdenclosure.jl` | §3.1 `thm:svdbox` (BallArithmetic's `svdbox`, `apply_vbd = false`) |
-| `src/twoblock.jl` | §2 `thm:assembly`, `prop:blockdom`, `eq:farshort`, `eq:farpower`, `prop:complete`, `prop:count` covers, `prop:projector`, `cor:selfadj`, `cor:weyl` |
-| `src/compression.jl` | §3.2 candidates (Sylvester/Bavely–Stewart, Newton), certification, transport; `miyajima_rump` |
+| `src/twoblock.jl` | §2 `thm:assembly`, `prop:blockdom`, `eq:farshort`, `prop:complete`, `prop:count` covers, `prop:projector`, `cor:selfadj`, `cor:weyl` |
 | `src/operator.jl` | `LinOp`, `eq:roundA` |
 | `src/couplings.jl` | §3.3 `eq:gram`, `eq:alpha`, `prop:almostortho` factors |
 | `src/farblock.jl` | §4 the sweep (`trace_sweep`) and `prop:fpchecks` (`certify_far_block`) |
 | `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos`, §5.3 depth search (floating point) |
-| `src/splitting.jl` | §5 `certify_split`, `resolvent_floor`, `certify_exterior`, `certify_projector`, entry points |
-| `src/poly_range.jl` | not part of the paper; kept unchanged at the author's request |
-| `src/dense/` | not part of the paper; the dense pseudospectra code moved from BallArithmetic's `src/pseudospectra` (contour enclosures, block and SVD-frame resolvent floors, pseudospectrum cells, the Sylvester resolvent bound, `CertifScripts`), with `ext/DistributedExt.jl`, `test/dense/`, `docs/dense/` |
-| `bench/` | `matrices.jl` gallery, `candidates_compare.jl`, `projector_sweep.jl`, `figures.jl`, `vbd_gallery_plot.jl`, `free_resolvent_plot.jl`, `regime_figure.jl`, `matrixmarket.jl`, `poly_range_compare.jl` |
+| `src/splitting.jl` | §5 `certify_split`, `resolvent_floor`, `certify_exterior`, `certify_projector`, the compression through `verifyeigall`, entry points |
+| `src/helper.jl` | uncertified floating-point estimates of a run's parameters |
+| `src/dense/` | not part of the paper; the dense pseudospectra code moved from BallArithmetic's `src/pseudospectra` (contour enclosures, block and SVD-frame resolvent floors, pseudospectrum cells, the Sylvester resolvent bound, the Gram transform, `CertifScripts`), with `ext/DistributedExt.jl`, `test/dense/`, `docs/dense/` |
+| `bench/` | the experiments of the numerics section, listed in `bench/README.md`; `matrices.jl` is the gallery the tests use |
 
 ## Rigor invariants
 
@@ -61,8 +58,6 @@ the place in the paper, never both silently.
 ```bash
 julia --project=. test/runtests.jl            # the test suite, about 75 s on one thread
 julia --project=. -t 8 test/runtests.jl       # with the threaded sweep
-julia --project=. bench/candidates_compare.jl # Sylvester vs Newton table
-julia --project=bench bench/figures.jl        # figures (CairoMakie, bench environment)
 ```
 
 Dependencies: BallArithmetic 0.4 (compat `0.4`; not registered yet, so `test/Project.toml` takes

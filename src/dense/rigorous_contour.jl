@@ -202,7 +202,7 @@ a chain, and `rel_steps` sets the step relative to the distance from the nearest
 
 A level curve is followed by a predictor-corrector continuation, an Euler step along the curve and
 then one Newton step back to it, both directions read from the singular vectors belonging to the
-smallest singular value of `T − zI`; this is the continuation of [Bruehl1996](@cite), carried out
+smallest singular value of `T − zI`; this is the continuation of Brühl (1996), carried out
 here in floating point. Nothing about the curve is certified, and the bounds the chain carries do
 not depend on how well it was followed: the disc of a step is enclosed for the `T` it was built
 from, so a step that leaves the level curve widens the bound on that disc and proves nothing
@@ -213,6 +213,11 @@ The bounds are for `T`, not for `A`: the radius of `A` and the defects of the Sc
 are not used. `CertifScripts.run_certification` certifies a circle for `A` itself.
 [`bound_resolvent`](@ref) gives the bound on the union of the discs of a chain, and its
 `loop_closure` says whether the chain is proved closed.
+
+# Reference
+
+M. Brühl, *A curve tracing algorithm for computing the pseudospectrum*, BIT Numerical Mathematics
+36(3) (1996) 441–454, doi:10.1007/bf01731926.
 """
 function compute_enclosure(A::BallMatrix{T}, r1, r2, ϵ; max_initial_newton = 30,
         max_steps = Int64(ceil(256 * π)), rel_steps = 16,

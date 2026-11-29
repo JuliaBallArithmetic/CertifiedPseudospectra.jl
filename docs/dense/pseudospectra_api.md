@@ -28,10 +28,10 @@ sigma_min_upper
 
 Two lower bounds of `σ_min(A − zI)`, each prepared once from a verified decomposition of `A` and
 then evaluated at any `z` without a further singular value computation, and the upper bound of
-`‖(A − zI)⁻¹‖₂` that is their reciprocal. The routine that prepares the block bound,
-[`block_resolvent_floor`](@ref), is on the [Algorithm Steps](@ref "API - Algorithm Steps") page.
+`‖(A − zI)⁻¹‖₂` that is their reciprocal.
 
 ```@docs
+block_resolvent_floor
 svd_frame_floor
 SVDFrameFloor
 BlockResolventFloor
@@ -55,14 +55,16 @@ RigorousPseudospectra.bound_resolvent
 
 For `T = [T₁₁ T₁₂; 0 T₂₂]` with `T₂₂` upper triangular, the similarity `S(X) = [I X; 0 I]` makes
 the coupling block small and leaves the certified singular value computation on the `k×k` block
-`T₁₁` alone, at the cost of the factor `κ₂(S(X))`. The bound itself is
-[`parametric_resolvent_bound`](@ref), on the [Linear Systems](@ref "API - Linear Systems") page;
-what follows is the part that does not depend on `z`, the choices that enter its three terms, and
-the two drivers that search over the split index and over the choices.
+`T₁₁` alone, at the cost of the factor `κ₂(S(X))`. Below are the bound itself, the part that does
+not depend on `z`, the choices that enter its three terms, and the two drivers that search over
+the split index and over the choices. The approximate solution `X` of the Sylvester equation is
+computed by BallArithmetic's `solve_sylvester_oracle`.
 
 ```@docs
+parametric_resolvent_bound
+ParametricResolventResult
 sylvester_resolvent_precompute
-solve_sylvester_oracle
+SylvesterResolventResult
 SVDWarmStart
 find_optimal_split
 compare_all_configs
@@ -72,6 +74,9 @@ compare_all_configs
 
 ```@docs
 ResolventBoundConfig
+NormEstimator
+DInverseEstimator
+CouplingEstimator
 config_v1
 config_v2
 config_v2p5
