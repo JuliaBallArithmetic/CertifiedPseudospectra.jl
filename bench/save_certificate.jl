@@ -2,7 +2,7 @@
 # certificate without rebuilding the frame. Written as JLD2, which is HDF5, and only as plain arrays,
 # numbers and strings, so that the file reads from h5py or MATLAB without Julia types:
 #
-#   meta/          script, host, the commits of RigorousPseudospectra and BallArithmetic (with
+#   meta/          script, host, the commits of CertifiedPseudospectra and BallArithmetic (with
 #                  "+dirty" when their trees carry uncommitted changes), date, and the caller's
 #                  configuration (operator, N, R, ...)
 #   operator/      n, epsA, etaA (the rounding constants of eq:roundA, or the absolute η)
@@ -35,7 +35,7 @@ function save_certificate(path::AbstractString, sc, op; R = NaN, chk = nothing, 
     mkpath(dirname(path))
     commit = _git_state(@__DIR__)
     ba_commit = _git_state(pkgdir(BallArithmetic))
-    comps = RigorousPseudospectra._has_counts(sc) ? RigorousPseudospectra._comps(sc) : []
+    comps = CertifiedPseudospectra._has_counts(sc) ? CertifiedPseudospectra._comps(sc) : []
     far = sc.far
     jldopen(path, "w") do f
         f["meta/script"] = String(script)
@@ -65,7 +65,7 @@ function save_certificate(path::AbstractString, sc, op; R = NaN, chk = nothing, 
         f["far/gbar_interp_order"] = far === nothing ? Float64[] : far.gbar_interp_order
         f["far/passed"] = far === nothing ? "" : String(far.passed)
         f["far/tpass"] = far === nothing ? 0 : far.tpass
-        f["enclosure/ok"] = RigorousPseudospectra._has_counts(sc)
+        f["enclosure/ok"] = CertifiedPseudospectra._has_counts(sc)
         f["enclosure/centres"] = ComplexF64[C.center for C in comps]
         f["enclosure/radii"] = Float64[C.radius for C in comps]
         f["enclosure/counts"] = Int[C.count for C in comps]

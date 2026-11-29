@@ -1,7 +1,7 @@
 using Test
 using LinearAlgebra
 using BallArithmetic
-using RigorousPseudospectra
+using CertifiedPseudospectra
 using Distributed
 
 # Regression tests for the contour certification after the rigour audit of 2026-10-10
@@ -9,7 +9,7 @@ using Distributed
 # in the circle; these tests check the bound against exact resolvent norms of diagonal matrices,
 # where ‖(zI − A)⁻¹‖₂ = 1 / min_i |z − a_i|.
 
-const _RC = RigorousPseudospectra.CertifScripts
+const _RC = CertifiedPseudospectra.CertifScripts
 
 # the largest resolvent norm of diag(d) over points of the polygon with N vertices inscribed in
 # the circle (c, r), `per` points on each side

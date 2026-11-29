@@ -1,6 +1,6 @@
 using BallArithmetic
-using RigorousPseudospectra
-using RigorousPseudospectra: block_resolvent_floor, resolvent_bound, sigma_min_floor
+using CertifiedPseudospectra
+using CertifiedPseudospectra: block_resolvent_floor, resolvent_bound, sigma_min_floor
 using LinearAlgebra
 using Random
 using Test

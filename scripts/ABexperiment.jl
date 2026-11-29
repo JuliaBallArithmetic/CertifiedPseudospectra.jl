@@ -2,7 +2,7 @@ import Pkg;
 Pkg.activate("../");
 
 using BallArithmetic
-using RigorousPseudospectra
+using CertifiedPseudospectra
 
 import Pkg;
 Pkg.add("RigorousInvariantMeasures");
@@ -23,7 +23,7 @@ using RigorousInvariantMeasures
 
     Q = NK.NK * Pfloat
 
-    enc = RigorousPseudospectra.compute_enclosure(BallMatrix(Q), 0.5, 0.9, 10^-10)
+    enc = CertifiedPseudospectra.compute_enclosure(BallMatrix(Q), 0.5, 0.9, 10^-10)
 end
 
 Pkg.add("JLD")

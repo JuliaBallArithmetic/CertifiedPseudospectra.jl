@@ -5,7 +5,7 @@
 #   exactsv: the same Arnoldi eigendirections, exact dense singular vectors
 #   dense : dense eigenvectors of modulus > R, exact dense singular vectors
 # ‖G22‖ formed densely, against the floor σ_{2d+1}(A) and the bound σ_{ks+1}(A) of prop:frame.
-using RigorousPseudospectra, LinearAlgebra, Printf
+using CertifiedPseudospectra, LinearAlgebra, Printf
 include(joinpath(@__DIR__, "pseudospectra_ops.jl"))
 include(joinpath(@__DIR__, "datadir.jl"))
 BLAS.set_num_threads(16)

@@ -21,8 +21,8 @@
 # the factor ‖y‖ wherever the sweep's vectors have norm above one (bz_linop).
 
 using RigorousInvariantMeasures
-using RigorousPseudospectra
-using RigorousPseudospectra: _max_colsum_up, norm_lower     # moved into src/operator.jl
+using CertifiedPseudospectra
+using CertifiedPseudospectra: _max_colsum_up, norm_lower     # moved into src/operator.jl
 using LinearAlgebra, SparseArrays, Printf, Random
 import Serialization
 import BallArithmetic
@@ -33,7 +33,7 @@ const OUT = "/home/isaia/ResearchData/KrylovPseudospectra_Data/bz"
 ispowerof2(k) = k > 0 && (k & (k - 1)) == 0
 import IntervalArithmetic
 using IntervalArithmetic: mid
-const RP = RigorousPseudospectra
+const RP = CertifiedPseudospectra
 const RIM = RigorousInvariantMeasures
 
 # ---------------------------------------------------------------------------------------------

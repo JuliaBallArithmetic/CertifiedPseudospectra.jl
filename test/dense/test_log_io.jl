@@ -13,8 +13,8 @@
 
 using Test
 using BallArithmetic
-using RigorousPseudospectra
-const CS = RigorousPseudospectra.CertifScripts
+using CertifiedPseudospectra
+const CS = CertifiedPseudospectra.CertifScripts
 
 eval_half(z) = (; z = ComplexF64(z), val = Ball(abs(ComplexF64(z)) - 0.5, 0.0),
     second_val = Ball(0.0, 0.0))

@@ -1,13 +1,13 @@
 using Test
 using LinearAlgebra
 using BallArithmetic
-using RigorousPseudospectra
+using CertifiedPseudospectra
 using JLD2
 
 @testset "CertifScripts serial" begin
-    circle = RigorousPseudospectra.CertifScripts.CertificationCircle(0.0, 0.25; samples = 8)
+    circle = CertifiedPseudospectra.CertifScripts.CertificationCircle(0.0, 0.25; samples = 8)
     A = BallArithmetic.BallMatrix(Matrix{ComplexF64}(I, 2, 2))
-    result = RigorousPseudospectra.CertifScripts.run_certification(A, circle; η = 0.9, check_interval = 4, log_io = IOBuffer())
+    result = CertifiedPseudospectra.CertifScripts.run_certification(A, circle; η = 0.9, check_interval = 4, log_io = IOBuffer())
     @test !isempty(result.certification_log)
     @test result.minimum_singular_value > 0
     @test result.resolvent_original >= result.resolvent_schur
@@ -16,13 +16,13 @@ end
 @testset "CertifScripts serial with schur_data" begin
     A = BallArithmetic.BallMatrix(Matrix{ComplexF64}(I, 2, 2))
     # Pre-compute Schur data once
-    sd = RigorousPseudospectra.CertifScripts.compute_schur_and_error(A)
+    sd = CertifiedPseudospectra.CertifScripts.compute_schur_and_error(A)
     S, errF, errT, norm_Z, norm_Z_inv = sd
 
     # Reuse the same Schur data for two different circles (avoids recomputation)
     for center in [0.0, 0.5]
-        circle = RigorousPseudospectra.CertifScripts.CertificationCircle(center, 0.25; samples = 8)
-        result = RigorousPseudospectra.CertifScripts.run_certification(A, circle;
+        circle = CertifiedPseudospectra.CertifScripts.CertificationCircle(center, 0.25; samples = 8)
+        result = CertifiedPseudospectra.CertifScripts.run_certification(A, circle;
             schur_data = sd, η = 0.9, check_interval = 4, log_io = IOBuffer())
         @test !isempty(result.certification_log)
         @test result.minimum_singular_value > 0
@@ -33,20 +33,20 @@ end
 
 @testset "CertifScripts distributed" begin
     using Distributed
-    circle = RigorousPseudospectra.CertifScripts.CertificationCircle(0.0, 0.25; samples = 8)
+    circle = CertifiedPseudospectra.CertifScripts.CertificationCircle(0.0, 0.25; samples = 8)
     A = BallArithmetic.BallMatrix(Matrix{ComplexF64}(I, 2, 2))
-    result = RigorousPseudospectra.CertifScripts.run_certification(A, circle, 1; η = 0.9, check_interval = 4, log_io = IOBuffer(), channel_capacity = 4)
+    result = CertifiedPseudospectra.CertifScripts.run_certification(A, circle, 1; η = 0.9, check_interval = 4, log_io = IOBuffer(), channel_capacity = 4)
     @test result.circle == circle
     @test !isempty(result.certification_log)
 
     pids = addprocs(1)
     pool = WorkerPool(pids)
     try
-        pooled_result = RigorousPseudospectra.CertifScripts.run_certification(A, circle, pool; η = 0.9, check_interval = 4, log_io = IOBuffer(), channel_capacity = 4)
+        pooled_result = CertifiedPseudospectra.CertifScripts.run_certification(A, circle, pool; η = 0.9, check_interval = 4, log_io = IOBuffer(), channel_capacity = 4)
         @test pooled_result.circle == circle
         @test !isempty(pooled_result.certification_log)
 
-        reuse_result = RigorousPseudospectra.CertifScripts.run_certification(A, circle, pool; η = 0.9, check_interval = 4, log_io = IOBuffer(), channel_capacity = 4)
+        reuse_result = CertifiedPseudospectra.CertifScripts.run_certification(A, circle, pool; η = 0.9, check_interval = 4, log_io = IOBuffer(), channel_capacity = 4)
         @test reuse_result.circle == circle
         @test !isempty(reuse_result.certification_log)
     finally
@@ -55,7 +55,7 @@ end
 end
 
 @testset "Polynomial helpers" begin
-    coeffs = RigorousPseudospectra.CertifScripts.poly_from_roots([1, 2, 3])
+    coeffs = CertifiedPseudospectra.CertifScripts.poly_from_roots([1, 2, 3])
     @test coeffs ≈ [-6.0, 11.0, -6.0, 1.0]
 end
 
@@ -114,7 +114,7 @@ end
 # ==============================================================
 
 @testset "_evaluate_sample_with_ogita_cache" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     @testset "basic evaluation — cache miss (fresh SVD)" begin
         CS._clear_ogita_cache!()
@@ -193,7 +193,7 @@ end
 # ==============================================================
 
 @testset "dowork_ogita — channel integration" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     T = BallArithmetic.BallMatrix(diagm(ComplexF64[1.0, 2.0, 3.0]))
     CS.set_schur_matrix!(T)
@@ -229,7 +229,7 @@ end
 # ==============================================================
 
 @testset "dowork_ogita_bigfloat — channel integration" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     old_prec = precision(BigFloat)
     setprecision(BigFloat, 256)
@@ -267,7 +267,7 @@ end
 # ==============================================================
 
 @testset "choose_snapshot_to_load" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     mktempdir() do dir
         @testset "returns nothing when no files exist" begin
@@ -325,7 +325,7 @@ end
 # ==============================================================
 
 @testset "_polynomial_matrix" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     @testset "identity polynomial [0, 1] returns M" begin
         M = BallArithmetic.BallMatrix(ComplexF64[1 2; 3 4])
@@ -375,7 +375,7 @@ end
 # ==============================================================
 
 @testset "_compute_schur_bigfloat_direct" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     @testset "basic 3x3 BigFloat" begin
         old_prec = precision(BigFloat)
@@ -438,7 +438,7 @@ end
 # ==============================================================
 
 @testset "_evaluate_sample_ogita_bigfloat" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
 
     @testset "basic evaluation" begin
         old_prec = precision(BigFloat)
@@ -513,7 +513,7 @@ end
 # The SVD cached at the centre is read only within `_center_cache_radius` of the centre, so
 # `run_certification_ogita` builds it for a small circle and not for a large one.
 @testset "run_certification_ogita: the centre cache only where it is read" begin
-    CS = RigorousPseudospectra.CertifScripts
+    CS = CertifiedPseudospectra.CertifScripts
     n = 8
     A = diagm(0 => 0.5 .^ (0:(n - 1)), 1 => fill(0.1, n - 1))
     small = CS.run_certification_ogita(A, CS.CertificationCircle(0.5, 1e-5; samples = 16);

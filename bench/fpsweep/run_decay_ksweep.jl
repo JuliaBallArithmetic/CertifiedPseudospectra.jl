@@ -2,9 +2,9 @@
 # gallery used in the KrylovPseudospectra paper's decay figure. gbar is from sweep+fp_checks
 # (Section sec:fpsweep of the paper, order m=8); gamma1, gamma2 from certify_frame's Gram
 # matrices (Section sec:coupling). Output: operator,k,gbar,g1,g2,abar,R CSV.
-include(joinpath(homedir(), "Code", "RigorousPseudospectra.jl", "bench", "fpsweep", "FPSweep.jl"))
+include(joinpath(homedir(), "Code", "CertifiedPseudospectra.jl", "bench", "fpsweep", "FPSweep.jl"))
 using .FPSweep
-include(joinpath(homedir(), "Code", "RigorousPseudospectra.jl", "bench", "fpsweep", "operators.jl"))
+include(joinpath(homedir(), "Code", "CertifiedPseudospectra.jl", "bench", "fpsweep", "operators.jl"))
 using SparseArrays, LinearAlgebra, Printf
 
 names14 = ["rdb200","rdb800l","rdb2048","nos3","olm1000","qh1484","grcar500","kahan500",

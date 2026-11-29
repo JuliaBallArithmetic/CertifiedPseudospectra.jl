@@ -21,7 +21,7 @@ using BallArithmetic: mul_up, sqrt_up, gamma_bound
 
 const PS_MATDIR = joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "fpsweep",
     "matrices")
-const PS_MMCACHE = joinpath(homedir(), "Code", "RigorousPseudospectra.jl", "bench", "mm_cache")
+const PS_MMCACHE = joinpath(homedir(), "Code", "CertifiedPseudospectra.jl", "bench", "mm_cache")
 
 # --- Matrix Market reader (verbatim from bench/fpsweep/operators.jl) ------------------------------
 function ps_read_mtx(path)

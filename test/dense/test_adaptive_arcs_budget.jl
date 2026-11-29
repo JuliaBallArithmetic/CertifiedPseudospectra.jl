@@ -12,8 +12,8 @@
 
 using Test
 using BallArithmetic
-using RigorousPseudospectra
-const CS = RigorousPseudospectra.CertifScripts
+using CertifiedPseudospectra
+const CS = CertifiedPseudospectra.CertifScripts
 
 # A deterministic evaluator: sigma = |z| - 1/2, so every sample on the unit circle is exactly 1/2.
 # A side of chord l is accepted when sup(l/sigma) <= eta.

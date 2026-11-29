@@ -1,6 +1,6 @@
 # Benchmarks
 
-The experiments of the numerics section of the paper. They consume `RigorousPseudospectra` and
+The experiments of the numerics section of the paper. They consume `CertifiedPseudospectra` and
 BallArithmetic; none implements an algorithm of its own. Every output goes to
 `~/ResearchData/KrylovPseudospectra_Data/pseudospectra/`, or to the directory in the environment
 variable `PSOUT` (`datadir.jl`; with it set, the figures go to `$PSOUT/figures` instead of the

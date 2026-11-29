@@ -23,7 +23,7 @@
 #
 #   JULIA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=8 julia --project=bench bench/effective_frame.jl names [method]
 #   NSAMPLE=48 SHARD=0/4 ... julia --project=bench bench/effective_frame.jl rdb5000
-using RigorousPseudospectra, LinearAlgebra, Printf
+using CertifiedPseudospectra, LinearAlgebra, Printf
 include(joinpath(@__DIR__, "pseudospectra_ops.jl"))
 include(joinpath(@__DIR__, "datadir.jl"))
 include(joinpath(@__DIR__, "save_certificate.jl"))

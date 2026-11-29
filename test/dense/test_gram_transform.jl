@@ -2,9 +2,9 @@ using Test
 using LinearAlgebra
 using Random
 using BallArithmetic
-using RigorousPseudospectra
+using CertifiedPseudospectra
 
-const CS = RigorousPseudospectra.CertifScripts
+const CS = CertifiedPseudospectra.CertifScripts
 
 # Reference factor of exactly the matrix `verified_cholesky` factors, namely the
 # symmetrised (A + A*)/2, and its inverse. They are computed at 1024 bits: the enclosures are

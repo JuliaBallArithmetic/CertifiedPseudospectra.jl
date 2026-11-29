@@ -1,4 +1,4 @@
-# Tests of RigorousPseudospectra against dense ground truth. Run with
+# Tests of CertifiedPseudospectra against dense ground truth. Run with
 #     julia --project=. test/runtests.jl            (add -t N to exercise the threaded sweep)
 #
 # "Truth" is computed densely in Float64 (LAPACK), so it carries its own rounding error, of
@@ -6,7 +6,7 @@
 # allow a tolerance TOL·max(1, |truth|), and the tests print the smallest margin found and the
 # number of trials.
 
-using RigorousPseudospectra
+using CertifiedPseudospectra
 using BallArithmetic
 using LinearAlgebra
 using Random
@@ -75,7 +75,7 @@ function decaying(n; ρ = 0.7, seed = 1, cplx = false, nbig = 3)
     return A * 0.3 + X * Diagonal(λ) * pinv(X)
 end
 
-@testset "RigorousPseudospectra" begin
+@testset "CertifiedPseudospectra" begin
 
     @testset "rem:counterexample: no bound where σ11σ22 ≤ γ1γ2" begin
         @test assembly_floor(1, 1, 1, 1) == (0.0, false)
@@ -160,7 +160,7 @@ end
             # the inclusions of verifyeigall on G ⊇ Q*AQ: each eigenvalue of Q*AQ in exactly one
             # component, and the counts of the components partition the spectrum
             θ = eigvals(Q' * A * Q)
-            comps = RigorousPseudospectra._comps(sc)
+            comps = CertifiedPseudospectra._comps(sc)
             owner = [findall(C -> abs(λ - C.center) <= C.radius + 1e-12, comps) for λ in θ]
             viol[:enclosure] += count(o -> length(o) != 1, owner)
             for (ci, C) in enumerate(comps)
@@ -267,8 +267,8 @@ end
         # the per-order interpolation bound at t = 1 is the one of eq:FI, up to the order of the
         # upward-rounded operations
         Sw = sc.far.sums
-        @test isapprox(RigorousPseudospectra.I_up(Sw, 1, 1e-14, 1e-300, 1.5),
-            RigorousPseudospectra.I_up(Sw, 1e-14, 1e-300); rtol = 1e-14)
+        @test isapprox(CertifiedPseudospectra.I_up(Sw, 1, 1e-14, 1e-300, 1.5),
+            CertifiedPseudospectra.I_up(Sw, 1e-14, 1e-300); rtol = 1e-14)
         # (d) no frame: the certificate bounds ‖A‖ itself
         A0 = randn(MersenneTwister(2), 200, 200) / 20
         sc0 = certify_split(A0, zeros(200, 0); compression = false)

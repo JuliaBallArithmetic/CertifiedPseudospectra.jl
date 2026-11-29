@@ -573,9 +573,9 @@ version = "0.3.0"
     Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
     TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
 
-[[deps.RigorousPseudospectra]]
+[[deps.CertifiedPseudospectra]]
 deps = ["BallArithmetic", "LinearAlgebra", "Random", "SparseArrays"]
-path = "/home/isaia/Code/RigorousPseudospectra.jl/.worktrees/paper-rewrite"
+path = "/home/isaia/Code/CertifiedPseudospectra.jl/.worktrees/paper-rewrite"
 uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 version = "0.1.0"
 
