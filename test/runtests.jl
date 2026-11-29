@@ -501,6 +501,7 @@ end
     include("dense/test_certifscripts.jl")
     include("dense/test_rigour_certifscripts.jl")
     include("dense/test_from_eigenvalues.jl")
+    include("dense/test_iscertified.jl")
 end
 
 include("test_reproducibility.jl")

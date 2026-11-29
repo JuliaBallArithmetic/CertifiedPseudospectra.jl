@@ -292,3 +292,10 @@ end
         setprecision(BigFloat, old_prec)
     end
 end
+
+# From BallArithmetic's test/test_exported_primitives.jl: Float64 arithmetic for a BigFloat input
+# is refused, as by BallArithmetic's verified decompositions
+@testset "gram_transform: Float64 arithmetic for a BigFloat input raises" begin
+    A = big.([2.0 1.0; 1.0 3.0])
+    @test_throws ArgumentError CS.gram_transform(A; arithmetic = Float64)
+end

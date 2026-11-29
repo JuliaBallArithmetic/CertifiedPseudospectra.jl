@@ -12,4 +12,4 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 # read from the active project, which for `Pkg.test` is this one; the top-level project stays
 # free of it to remain registrable. Remove once 0.4 is in the General registry.
 [sources]
-BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "ad0c652"}
+BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "main"}
