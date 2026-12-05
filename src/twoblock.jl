@@ -172,6 +172,18 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
     floor = Inf
     m11 = Inf
     m22 = Inf
+    # The initial samples are independent: evaluate them on the threads (σ11lo is an SVD of the
+    # compression, the cost of the whole check in BigFloat), then fill the table in order.
+    θs = unique!(sort!([a[1] for a in arcs] ∪ [a[2] for a in arcs]))
+    pre = Vector{Tuple{Float64, Float64}}(undef, length(θs))
+    Threads.@threads for i in eachindex(θs)
+        z = c + r * cis(T(θs[i]))
+        pre[i] = (_lo(σ11lo(z)), s22(z))
+    end
+    for i in eachindex(θs)
+        vals[θs[i]] = pre[i]
+    end
+    nev += length(θs)
     # Every initial sample first, with no Lipschitz margin: if the hypothesis fails at one of them no
     # refinement can pass, and finding that before any bisection saves the refinement elsewhere.
     for (θa, _, _) in arcs
