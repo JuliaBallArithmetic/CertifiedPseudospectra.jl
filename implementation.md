@@ -115,6 +115,18 @@ orthogonal projector onto `(ran Q)^⊥`; since `P⊥ = P⊥(I − QQ*)` and `‖
 
 The isometry values are `γ_i = γ_{i,Q}/√(1 − α)` and `‖G11‖ ≤ s_Q/(1 − α)` (`isometry_bounds`).
 
+### Precision (departure, 2026-12-05)
+
+The paper's numerics are Float64. A stored `BallMatrix` of another precision (`BigFloat`) is
+accepted: `LinOp(A::BallMatrix)` keeps it, and `frame_data` forms `Q*AQ`, `Q*Q` and the couplings
+(eq:gram, eq:alpha) by ball products in that precision, with the frame converted to it. The far
+block of §4 is not: the sweep and prop:fpchecks are Float64, so for such a matrix `certify_split`
+needs `far_bound = (ḡ, ā)` from the caller, any certified `ḡ ≥ ‖G22‖` and `ā ≥ ‖A‖` (one
+rigorous SVD of `(I − QQ*)A(I − QQ*)` bounds `‖G22‖`, since `P⊥ = P⊥(I − QQ*)`). Scalar bounds
+remain Float64; an input of another precision is converted up when it is an upper bound and down
+when it is a lower bound (`_hi`, `_lo` in `twoblock.jl`), and the discs of `verifyeigall` become
+Float64 discs that contain them (`_ball64`). Test: `test/test_generic_precision.jl`.
+
 ## §4 The far block (`src/farblock.jl`, `src/operator.jl`)
 
 | label | code | notes |
