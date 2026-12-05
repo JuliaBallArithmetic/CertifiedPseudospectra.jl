@@ -87,8 +87,9 @@ function frame_data(op::LinOp, Q::AbstractMatrix; coupling::Symbol = :gram)
     all(isfinite, Q) || error("frame has non-finite entries")
     if op.stored isa BallMatrix
         # the frame is carried in the precision of the stored ball matrix
-        R = real(eltype(mid(op.stored)))
-        Q = eltype(Q) <: Complex ? Matrix{Complex{R}}(Q) : Matrix{R}(Q)
+        TA = eltype(mid(op.stored))
+        R = real(TA)
+        Q = (eltype(Q) <: Complex || TA <: Complex) ? Matrix{Complex{R}}(Q) : Matrix{R}(Q)
     end
     α, Mq = frame_alpha(Q)
     α = _hi(α)

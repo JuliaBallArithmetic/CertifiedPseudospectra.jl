@@ -33,5 +33,10 @@
         # the same frame in Float64 certifies no smaller couplings than the BigFloat one
         sc64 = certify_split(A64, Q; target = R)
         @test sc.γ1 <= sc64.γ1 && sc.γ2 <= sc64.γ2
+
+        # a complex ball matrix with a real frame: the frame is carried in the complex type
+        Abc = BallMatrix(Complex{BigFloat}.(A), rad(Ab))
+        scc = certify_split(LinOp(Abc), Q; far_bound = (gbar, abar))
+        @test certify_exterior(scc, R).count == 2
     end
 end
