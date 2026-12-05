@@ -1,0 +1,37 @@
+# A stored ball matrix of another precision (BigFloat): the frame quantities by ball products in
+# that precision, the far block supplied by the caller (`far_bound`), and the floors, counts and
+# discs of §2 from them. The far block is bounded here by one rigorous SVD of (I − QQ*)A(I − QQ*),
+# which bounds ‖G22‖ = ‖P⊥AP⊥‖ since P⊥ = P⊥(I − QQ*) = (I − QQ*)P⊥ and ‖P⊥‖ ≤ 1.
+
+@testset "generic precision: BigFloat ball matrix" begin
+    setprecision(BigFloat, 256) do
+        n = 60
+        A = diagm(0 => big(0.5) .^ (0:(n - 1)), 1 => fill(big(0.1), n - 1))
+        Ab = BallMatrix(A)
+        A64 = Float64.(A)
+        R = 0.375
+        Q, _ = two_sided_frame(x -> A64 * x, x -> A64' * x, n, R; ks = 10)
+        Qb = BallMatrix(Matrix{BigFloat}(Q))
+        Pb = BallMatrix(Matrix{BigFloat}(I, n, n)) - Qb * Qb'
+        gbar = svd_bound_L2_opnorm(Pb * Ab * Pb)
+        abar = svd_bound_L2_opnorm(Ab)
+        sc = certify_split(LinOp(Ab), Q; far_bound = (gbar, abar))
+        @test eltype(mid(sc.G)) <: Union{BigFloat, Complex{BigFloat}}
+        @test sc.gbar >= gbar && sc.gbar < R
+        @test 0 <= sc.α < 1
+
+        # floor at a point against the true smallest singular value (computed in BigFloat)
+        for z in (0.7, 0.45 + 0.1im, -0.6)
+            f = resolvent_floor(sc, z)
+            @test f.ok
+            @test f.floor <= Float64(minimum(svdvals(Matrix{Complex{BigFloat}}(A) - z * I)))
+        end
+        # the two eigenvalues 1 and 1/2 outside |z| = R
+        ext = certify_exterior(sc, R)
+        @test ext.ok && ext.count == 2
+
+        # the same frame in Float64 certifies no smaller couplings than the BigFloat one
+        sc64 = certify_split(A64, Q; target = R)
+        @test sc.γ1 <= sc64.γ1 && sc.γ2 <= sc64.γ2
+    end
+end

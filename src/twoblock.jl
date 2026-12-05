@@ -7,6 +7,13 @@
 # A function that cannot certify returns `ok = false` and a zero bound; it never returns a
 # positive number without its hypothesis checked.
 
+
+# Scalar certificates are Float64. An input that is a bound of another precision (a BigFloat
+# σ_min, say) is converted in the direction that keeps it a bound: upper bounds up, lower bounds
+# down. Float64 inputs are returned unchanged.
+_hi(x::Real) = Float64(x, RoundUp)
+_lo(x::Real) = Float64(x, RoundDown)
+
 """
     assembly_floor(σ11, σ22, γ1, γ2) -> (floor, ok)
 
@@ -18,7 +25,7 @@ The right-hand side increases in σ11, σ22 and decreases in γ1, γ2, so evalua
 bounds gives a lower bound on its value at the true quantities.
 """
 function assembly_floor(s11::Real, s22::Real, g1::Real, g2::Real)
-    s11, s22, g1, g2 = Float64(s11), Float64(s22), Float64(g1), Float64(g2)
+    s11, s22, g1, g2 = _lo(s11), _lo(s22), _hi(g1), _hi(g2)
     (s11 > 0 && s22 > 0 && g1 >= 0 && g2 >= 0) || return (0.0, false)
     num = sub_down(mul_down(s11, s22), mul_up(g1, g2))
     (num > 0 && isfinite(num)) || return (0.0, false)
@@ -35,7 +42,7 @@ Proposition prop:blockdom, eq:blockdom: if `γ1 < σ11` and `γ2 < σ22`, then
 [`assembly_floor`](@ref); the right-hand side increases in σ11, σ22.
 """
 function blockdom_floor(s11::Real, s22::Real, g1::Real, g2::Real)
-    s11, s22, g1, g2 = Float64(s11), Float64(s22), Float64(g1), Float64(g2)
+    s11, s22, g1, g2 = _lo(s11), _lo(s22), _hi(g1), _hi(g2)
     (s11 > 0 && s22 > 0) || return (0.0, false)
     τ = max(div_up(g1, s11), div_up(g2, s22))
     τ < 1 || return (0.0, false)
@@ -50,7 +57,7 @@ eq:farshort: `σ22(z) ≥ |z| − ḡ` when `ḡ ≥ ‖G22‖` and `|z| > ḡ`;
 or `0.0` when `|z| ≤ ḡ` cannot be excluded.
 """
 function farshort_lo(z::Number, gbar::Real)
-    v = sub_down(abs_down(z), Float64(gbar))
+    v = sub_down(abs_down(z), _hi(gbar))
     return v > 0 ? v : 0.0
 end
 
@@ -63,9 +70,9 @@ Proposition prop:complete, eq:incl: if `R > ḡ ≥ ‖G22‖` and `ε(R − ḡ
 `s` is used throughout.
 """
 function inclusion_delta(ε::Real, R::Real, gbar::Real, g1::Real, g2::Real)
-    s = sub_down(Float64(R), Float64(gbar))
+    s = sub_down(_lo(R), _hi(gbar))
     s > 0 || return (0.0, false)
-    return assembly_floor(Float64(ε), s, g1, g2)    # same expression with σ11 → ε, σ22 → s
+    return assembly_floor(_lo(ε), s, g1, g2)    # same expression with σ11 → ε, σ22 → s
 end
 
 # ------------------------------------------------------------------------------------------------
@@ -116,7 +123,7 @@ function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real
         arcs = nothing)
     c = ComplexF64(c)
     r = Float64(r)
-    gbar = Float64(gbar)
+    gbar = _hi(gbar)
     region_ok = if region === :interior
         sub_down(abs_down(c), r) > gbar
     elseif region === :exterior
@@ -136,13 +143,13 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::ComplexF64, r::Float64, ar
         pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2))
     u = unit_roundoff(Float64)
     δ = mul_up(8u, add_up(abs_up(c), r))
-    s22(z) = σ22lo === nothing ? sub_down(abs_down(z), gbar) : Float64(σ22lo(z))
+    s22(z) = σ22lo === nothing ? sub_down(abs_down(z), gbar) : _lo(σ22lo(z))
     nev = 0
     vals = Dict{Float64, Tuple{Float64, Float64}}()
     ev(θ) = get!(vals, θ) do
         nev += 1
         z = c + r * cis(θ)
-        (Float64(σ11lo(z)), s22(z))
+        (_lo(σ11lo(z)), s22(z))
     end
     arcs = Tuple{Float64, Float64, Int}[]
     step = 2π / nθ
@@ -300,12 +307,12 @@ the length of the circle being `2πr`. The proof is the resolvent identity
 `e = β_Λ`.
 """
 function projector_bound(floorΓ::Real, floor0::Real, r::Real, e::Real)
-    floorΓ = Float64(floorΓ)
-    floor0 = Float64(floor0)
+    floorΓ = _lo(floorΓ)
+    floor0 = _lo(floor0)
     (floorΓ > 0 && floor0 > 0) || return (Inf, Inf, Inf, false)
     M = div_up(1.0, floorΓ)
     M0 = div_up(1.0, floor0)
-    return (mul_up(mul_up(Float64(r), mul_up(M, M0)), Float64(e)), M, M0, true)
+    return (mul_up(mul_up(_hi(r), mul_up(M, M0)), _hi(e)), M, M0, true)
 end
 
 # ------------------------------------------------------------------------------------------------
@@ -343,7 +350,7 @@ Endpoints are rounded outward (r⁺ increases in hi, ḡ, γ̄; r₂ increases i
 γ̄; r₁ decreases in lo and increases in ḡ, γ̄).
 """
 function selfadj_enclosure(θ::Vector{EigInterval}, gbar::Real, γbar::Real)
-    gbar, γbar = Float64(gbar), Float64(γbar)
+    gbar, γbar = _hi(gbar), _hi(γbar)
     g2 = mul_up(γbar, γbar)
     absdiffu(a, b) = a >= b ? sub_up(a, b) : sub_up(b, a)
     out = NamedTuple[]
@@ -389,9 +396,9 @@ function selfadj_count(θ::Vector{EigInterval}, gbar::Real, γbar::Real, x1::Rea
         θn = [EigInterval(-J.hi, -J.lo, J.count) for J in θ]
         return selfadj_count(θn, gbar, γbar, -x2, -x1)
     end
-    s = sub_down(x1, Float64(gbar))
+    s = sub_down(x1, _hi(gbar))
     s > 0 || return (0, false)
-    thr = div_up(mul_up(Float64(γbar), Float64(γbar)), s)
+    thr = div_up(mul_up(_hi(γbar), _hi(γbar)), s)
     cnt = 0
     for J in θ
         for x in (x1, x2)
@@ -416,7 +423,7 @@ gives `λ_i ∈ [lo − γ̄, hi + γ̄]` for that interval. Returns `top` and `
 `(i, lo, hi)` and the bounds `λ_{j₊+1} ≤ top_rest`, `λ_{n−j₋} ≥ bottom_rest`, or `ok = false`.
 """
 function weyl_pairing(θ::Vector{EigInterval}, gbar::Real, γbar::Real, n::Integer)
-    gbar, γbar = Float64(gbar), Float64(γbar)
+    gbar, γbar = _hi(gbar), _hi(γbar)
     any(J -> J.lo <= gbar < J.hi || J.lo < -gbar <= J.hi, θ) &&
         return (; ok = false, top = [], bottom = [], jplus = 0, jminus = 0,
             top_rest = Inf, bottom_rest = -Inf)

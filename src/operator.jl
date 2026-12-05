@@ -99,6 +99,26 @@ function LinOp(A::AbstractMatrix; T::DataType = (eltype(A) <: Complex ? ComplexF
 end
 
 """
+    LinOp(A::BallMatrix)
+
+A stored ball matrix of any precision (`Float64`, `BigFloat`, complex or real): every quantity of
+the frame is formed by ball products with `A` itself (`frame_data`), so no rounding model is
+needed and `epsA = etaA = 0`. The floating-point applications `mul!`, `adj!` act with the midpoint
+in its own precision; they are used only by the far-block sweep of §4, which is written in
+Float64: for a ball matrix that is not Float64 the far block is to be bounded by the caller and
+passed to [`certify_split`](@ref) as `far_bound`.
+"""
+function LinOp(A::BallMatrix)
+    n = size(A, 1)
+    size(A, 2) == n || error("square operator expected")
+    Am = mid(A)
+    Amh = Matrix(adjoint(Am))
+    m!(Y, X) = mul!(Y, Am, X)
+    a!(Y, X) = mul!(Y, Amh, X)
+    return LinOp(n, eltype(Am), m!, a!, 0.0, 0.0, A, n)
+end
+
+"""
     LinOp(Amul, Aadj, n; epsA, etaA = 0, T = nothing)
 
 A matrix-free operator given by `x ↦ Amul(x)` and `x ↦ Aadj(x)` (vectors in, vectors out, applied

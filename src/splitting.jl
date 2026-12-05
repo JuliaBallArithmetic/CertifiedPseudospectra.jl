@@ -94,7 +94,7 @@ function certify_split(op::LinOp, Q::AbstractMatrix; order = :auto, compression 
         gbar, abar = far.gbar, far.abar
     else
         far = nothing
-        gbar, abar = Float64(far_bound[1]), Float64(far_bound[2])
+        gbar, abar = _hi(far_bound[1]), _hi(far_bound[2])
     end
     t2 = time()
     s, γ1, γ2 = isfinite(abar) ? isometry_bounds(fd, abar) : (Inf, Inf, Inf)
@@ -105,8 +105,8 @@ function certify_split(op::LinOp, Q::AbstractMatrix; order = :auto, compression 
         comp = verifyeigall(_complex_ball(BallMatrix(Matrix(mid(G)))))
         α = fd.α
         ηα = div_up(mul_up(mul_up(α, add_up(1.0, sqrt_up(add_up(1.0, α)))),
-                upper_bound_L2_opnorm(G; svd = true)), sub_down(1.0, α))
-        ρ = upper_bound_L2_opnorm(BallMatrix(Matrix{Float64}(rad(G))); svd = true)
+                _hi(upper_bound_L2_opnorm(G; svd = true))), sub_down(1.0, α))
+        ρ = _hi(upper_bound_L2_opnorm(BallMatrix(Matrix(rad(G))); svd = true))
         etaG = add_up(ηα, ρ)
     end
     t3 = time()
@@ -117,7 +117,7 @@ end
 
 # verifyeigall works on a complex ball matrix: a real compression has complex eigenvectors
 _complex_ball(G::BallMatrix) = eltype(mid(G)) <: Complex ? G :
-                               BallMatrix(ComplexF64.(mid(G)), rad(G))
+                               BallMatrix(complex.(mid(G)), rad(G))
 
 certify_split(A::AbstractMatrix, Q::AbstractMatrix; kwargs...) = certify_split(LinOp(A), Q;
     kwargs...)
@@ -138,7 +138,9 @@ function sigma11_lo(sc::SplitCertificate, z::Number; method::Symbol = :svd)
     method === :svd || method === :auto ||
         error("sigma11_lo: the only method is :svd (got $(repr(method)))")
     sc.k == 0 && return Inf
-    v = svd_lower_bound_sigma_min(sc.G - ComplexF64(z) * sc.M; method = SVD_METHOD)
+    # z is exact in the precision of the pencil (a Float64 sample point, or the pencil's own type)
+    zc = convert(complex(eltype(mid(sc.G)) <: Complex ? real(eltype(mid(sc.G))) : eltype(mid(sc.G))), z)
+    v = _lo(svd_lower_bound_sigma_min(sc.G - zc * sc.M; method = SVD_METHOD))
     return div_down(v, add_up(1.0, sc.α))
 end
 
@@ -196,6 +198,14 @@ _has_counts(sc::SplitCertificate) = sc.comp !== nothing && inclusion_discs(sc.co
 # the homotopy of the header: a count read off G holds for Z*AZ when σ11 > η_α on the contour
 _transfers(sc::SplitCertificate, chk::CircleCheck) = chk.ok && chk.minσ11 > sc.etaG
 
+# A disc of another precision as a Float64 disc that contains it: the centre rounded to nearest,
+# the radius increased by the rounding of the centre and rounded up.
+function _ball64(c::Number, r::Real)
+    c64 = ComplexF64(c)
+    d = abs(complex(big(real(c)), big(imag(c))) - complex(big(real(c64)), big(imag(c64))))
+    return Ball(c64, Float64(big(r) + d, RoundUp))
+end
+
 """
 The components of the inclusions of the eigenvalues of G: the discs of `inclusion_discs` (those of
 Theorem 2.2, or the Gershgorin discs of the transformed matrix) grouped by overlap
@@ -205,7 +215,7 @@ of G it holds, with multiplicity.
 function _comps(sc::SplitCertificate)
     _has_counts(sc) || return NamedTuple[]
     ctr, rad_, cnt_, _ = inclusion_discs(sc.comp)
-    balls = [Ball(ComplexF64(ctr[i]), Float64(rad_[i])) for i in eachindex(ctr)]
+    balls = [_ball64(ctr[i], rad_[i]) for i in eachindex(ctr)]
     out = NamedTuple[]
     for idx in overlap_components(balls)
         h = foldl(ball_hull, balls[idx])
