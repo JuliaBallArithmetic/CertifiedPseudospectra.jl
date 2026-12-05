@@ -236,7 +236,8 @@ homotopy of the header.
 function count_disc(sc::SplitCertificate, c::Number, r::Real; kwargs...)
     chk = check_circle(sc, c, r; region = :interior, kwargs...)
     (chk.ok && chk.region_ok && _has_counts(sc) && _transfers(sc, chk)) || return (0, false, chk)
-    cnt, okc = eigencount_in_disc(sc.comp, ComplexF64(c), Float64(r))
+    cc, rr = _circle_args(c, r)
+    cnt, okc = eigencount_in_disc(sc.comp, cc, rr)
     return (cnt, okc, chk)
 end
 
@@ -319,8 +320,8 @@ inclusions as in [`count_disc`](@ref), or `-1` when no count is certified.
 struct ProjectorCertificate
     ok::Bool
     region::Symbol
-    center::ComplexF64
-    radius::Float64
+    center::Number
+    radius::Real
     bound::Float64
     M::Float64
     M0::Float64
@@ -353,15 +354,14 @@ unchanged; `P = I − P_in` there, and `‖P‖ ≤ 1 + rM` instead of `rM`.
 """
 function certify_projector(sc::SplitCertificate, c::Number, r::Real; region::Symbol = :interior,
         nθ::Int = 64, maxdepth::Int = 6, check = nothing)
-    c = ComplexF64(c)
-    r = Float64(r)
+    c, r = _circle_args(c, r)
     chk = check === nothing ? check_circle(sc, c, r; region, nθ, maxdepth) : check
     e = max(sc.γ1, sc.γ2)
     f0 = chk.ok ? min(chk.minσ11, chk.minσ22) : 0.0
     b, M, M0, okb = projector_bound(chk.ok ? chk.floor : 0.0, f0, r, e)
     ok = chk.ok && chk.region_ok && okb
-    normP = region === :exterior ? add_up(1.0, mul_up(r, M)) : mul_up(r, M)
-    arclen = mul_up(mul_up(2.0, nextfloat(Float64(π))), r)
+    normP = region === :exterior ? add_up(1.0, mul_up(_hi(r), M)) : mul_up(_hi(r), M)
+    arclen = _hi(mul_up(mul_up(2.0, nextfloat(Float64(π))), _hi(r)))
     cnt = -1
     if ok && _has_counts(sc) && _transfers(sc, chk)
         k, okc = region === :exterior ? eigencount_outside(sc.comp, r) :

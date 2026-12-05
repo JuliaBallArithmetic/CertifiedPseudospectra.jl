@@ -88,8 +88,8 @@ point of the circle (not only at the samples); `floor` is then a certified lower
 `D ∪ Γ ⊆ {|z| > ḡ}` of prop:count for the component `D` named by `region`.
 """
 struct CircleCheck
-    center::ComplexF64
-    radius::Float64
+    center::Number          # ComplexF64, or Complex{BigFloat} for a centre given in BigFloat
+    radius::Real
     ok::Bool
     region_ok::Bool
     region::Symbol          # :interior (the open disc) or :exterior ({|z − c| > r}, c = 0)
@@ -118,11 +118,18 @@ tested with these arc-wise lower bounds; an arc that fails is bisected, up to `m
 `region = :interior` also checks `D ∪ Γ ⊆ {|z| > ḡ}` for the open disc `D`, i.e. `|c| − r > ḡ`;
 `region = :exterior` (only for `c = 0`) checks it for `D = {|z| > r}`, i.e. `r > ḡ`.
 """
+# A circle given in Float64 stays Float64; a centre or radius given in BigFloat makes the whole
+# circle BigFloat (centre, radius and sample points), so that a disc around an eigenvalue of size
+# 1e-21 can be centred to more than sixteen digits. The bounds σ11, σ22, γ, ḡ stay Float64.
+function _circle_args(c::Number, r::Real)
+    big = c isa Union{BigFloat, Complex{BigFloat}} || r isa BigFloat
+    big ? (Complex{BigFloat}(c), BigFloat(r)) : (ComplexF64(c), Float64(r))
+end
+
 function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real;
         region::Symbol = :interior, nθ::Int = 64, maxdepth::Int = 6, σ22lo = nothing,
         arcs = nothing)
-    c = ComplexF64(c)
-    r = Float64(r)
+    c, r = _circle_args(c, r)
     gbar = _hi(gbar)
     region_ok = if region === :interior
         sub_down(abs_down(c), r) > gbar
@@ -139,16 +146,16 @@ end
 
 # `pass(l11, l22) -> (floor, ok)` is the hypothesis tested with the arc-wise lower bounds; by
 # default that of thm:assembly. `_transfer_circle` (splitting.jl) tests σ11 > η alone.
-function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::ComplexF64, r::Float64, arcs0; nθ, maxdepth,
-        pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2))
-    u = unit_roundoff(Float64)
+function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; nθ, maxdepth,
+        pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2)) where {T <: Union{Float64, BigFloat}}
+    u = unit_roundoff(T)
     δ = mul_up(8u, add_up(abs_up(c), r))
-    s22(z) = σ22lo === nothing ? sub_down(abs_down(z), gbar) : _lo(σ22lo(z))
+    s22(z) = σ22lo === nothing ? _lo(sub_down(abs_down(z), T(gbar))) : _lo(σ22lo(z))
     nev = 0
     vals = Dict{Float64, Tuple{Float64, Float64}}()
     ev(θ) = get!(vals, θ) do
         nev += 1
-        z = c + r * cis(θ)
+        z = c + r * cis(T(θ))
         (_lo(σ11lo(z)), s22(z))
     end
     arcs = Tuple{Float64, Float64, Int}[]
@@ -178,7 +185,7 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::ComplexF64, r::Float64, ar
         θa, θb, d = pop!(arcs)
         a = ev(θa)
         b = ev(θb)
-        h = add_up(mul_up(r, div_up(sub_up(θb, θa), 2.0)), δ)
+        h = _hi(add_up(mul_up(r, T(div_up(sub_up(θb, θa), 2.0))), δ))
         l11 = sub_down(min(a[1], b[1]), h)
         l22 = sub_down(min(a[2], b[2]), h)
         f, fok = pass(l11, l22)

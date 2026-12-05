@@ -34,6 +34,14 @@
         sc64 = certify_split(A64, Q; target = R)
         @test sc.γ1 <= sc64.γ1 && sc.γ2 <= sc64.γ2
 
+        # circles with a BigFloat centre and radius: the eigenvalue 1/2 in a disc of radius 1e-6,
+        # and a disc of radius 1e-5 at distance 5e-5 from it, with none. (With this Float64 frame
+        # γ1γ2 ≈ 2e-7, so the hypothesis fails below a radius of about 1e-8.)
+        c1, okc1, ck1 = count_disc(sc, big(0.5) + 0im, big(1e-6))
+        @test okc1 && c1 == 1 && ck1.center isa Complex{BigFloat}
+        c0, okc0, _ = count_disc(sc, big(0.5) + big(5e-5) + 0im, big(1e-5))
+        @test okc0 && c0 == 0
+
         # a complex ball matrix with a real frame: the frame is carried in the complex type
         Abc = BallMatrix(Complex{BigFloat}.(A), rad(Ab))
         scc = certify_split(LinOp(Abc), Q; far_bound = (gbar, abar))
