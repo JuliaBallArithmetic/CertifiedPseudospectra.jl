@@ -73,7 +73,7 @@ export LinOp, FrameData, frame_data, frame_alpha, isometry_bounds, compression_b
 export epsP_up, etaP_up, onestep_up, trace_sweep, SweepSums, estimate_orders
 export FarBlockCertificate, certify_far_block
 export arnoldi, gkl, eigendirections, rrqr_frame, two_sided_frame, lanczos_frame, depth_search
-export SplitCertificate, certify_split, sigma11_lo, sigma22_lo, resolvent_floor
+export SplitCertificate, SchurCount, certify_split, sigma11_lo, sigma22_lo, resolvent_floor
 export pseudospectrum_outside, count_disc, count_exterior, count_union, certify_exterior
 export certify_gap, ProjectorCertificate, certify_projector
 export certify_selfadjoint, eig_intervals, coupling_hermitian

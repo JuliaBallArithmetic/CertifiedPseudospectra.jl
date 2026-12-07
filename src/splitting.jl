@@ -24,6 +24,35 @@
 # entry, 4e-2 per row after the transformation, 7 of 72 clusters certified on G against all 94 on
 # Ĝ). Since ‖Ĝ − Q*AQ‖ ≤ ‖rad(G)‖₂ =: ρ, the count read off Ĝ is a count for X whenever
 # `check.minσ11 > η_α + ρ`, which is `etaG`.
+#
+# With `compression = :schur` the eigenvalues are not enclosed: a Schur pair Ĝ ≈ ZTZ* is computed
+# in the precision of G (`compute_schur_and_error`), and the matrix counted is S = Z T Z⁻¹, whose
+# eigenvalues are exactly the diagonal entries T_ii. With errF ≥ ‖Z*Z − I‖, errT ≥ ‖ZTZ* − Ĝ‖,
+# ‖Z‖ ≤ √(1 + errF), ‖Z⁻¹‖ ≤ 1/√(1 − errF) and Z⁻¹ − Z* = Z⁻¹(I − ZZ*), ‖I − ZZ*‖ = ‖I − Z*Z‖,
+#
+#     ‖S − Ĝ‖ ≤ errT + ‖Z‖ ‖T‖ ‖Z⁻¹‖ errF =: η_S,
+#
+# and the count of S is a count for X whenever `check.minσ11 > η_α + ρ + η_S`, which is then
+# `etaG`: the floor on the circle, certified by the SVDs of the cover, is the whole argument.
+
+"""
+    SchurCount
+
+The eigenvalues counted with `compression = :schur`: `values`, the diagonal of `T` in a Schur pair
+`mid(G) ≈ Z T Z*`, which are exactly the eigenvalues of `S = Z T Z⁻¹`, and `etaS ≥ ‖S − mid(G)‖`
+(the bound `η_S` of the header of `splitting.jl`).
+"""
+struct SchurCount{CT}
+    values::Vector{CT}
+    etaS::Float64
+end
+
+function SchurCount(Gm::AbstractMatrix)
+    S, errF, errT, nZ, nZi = CertifScripts.compute_schur_and_error(BallMatrix(complex.(Gm)))
+    nT = upper_bound_L2_opnorm(BallMatrix(S.T))
+    etaS = add_up(_hi(errT), mul_up(mul_up(mul_up(_hi(nZ), _hi(nT)), _hi(nZi)), _hi(errF)))
+    return SchurCount(collect(diag(S.T)), etaS)
+end
 
 """
     SplitCertificate
@@ -34,8 +63,10 @@ Everything certified for one operator and one frame `Q` (n×k):
 * `gbar > ‖G22‖` and `abar > ‖A‖` (prop:fpchecks), or supplied by the caller (`far = nothing`);
 * `γ1 ≥ ‖G12‖`, `γ2 ≥ ‖G21‖`, `snorm ≥ ‖G11‖` for the isometry Z of the polar decomposition
   `Q = ZS` (the factors of prop:almostortho already applied);
-* `comp`, the inclusions of the eigenvalues of the midpoint of G by `verifyeigall`, or `nothing`;
-* `etaG ≥ ‖mid(G) − Z*AZ‖`, the homotopy bound of the header.
+* `comp`, the inclusions of the eigenvalues of the midpoint of G by `verifyeigall`
+  (`compression = :full`), the diagonal of a Schur pair of it ([`SchurCount`](@ref),
+  `compression = :schur`), or `nothing`;
+* `etaG`, the homotopy bound of the header: `≥ ‖mid(G) − Z*AZ‖`, plus `η_S` for `:schur`.
 """
 struct SplitCertificate
     n::Int
@@ -51,7 +82,7 @@ struct SplitCertificate
     snorm::Float64
     far::Union{Nothing, FarBlockCertificate}
     fd::FrameData
-    comp::Union{Nothing, VerifyEigAllResult}
+    comp::Union{Nothing, VerifyEigAllResult, SchurCount}
     etaG::Float64
     hermitian::Bool
     time::NamedTuple
@@ -72,8 +103,9 @@ end
 Certify the four numbers for the frame `Q`: frame data (couplings.jl), the far block by the
 floating-point sweep and prop:fpchecks (farblock.jl; keyword arguments are passed to
 [`certify_far_block`](@ref)), and the eigenvalues of the compression by `verifyeigall` when
-`compression = :full` (or `true`); `:none` (or `false`) skips them, which is all a resolvent bound
-needs. `far_bound = (ḡ, ā)` skips the sweep and uses the caller's bounds `‖G22‖ ≤ ḡ`, `‖A‖ ≤ ā`
+`compression = :full` (or `true`), or through the diagonal of a Schur pair of the midpoint of the
+compression when `compression = :schur` ([`SchurCount`](@ref), the header of `splitting.jl`);
+`:none` (or `false`) skips them, which is all a resolvent bound needs. `far_bound = (ḡ, ā)` skips the sweep and uses the caller's bounds `‖G22‖ ≤ ḡ`, `‖A‖ ≤ ā`
 instead. `hermitian = true` asserts `A = A*` (checked exactly for a stored matrix). `target` is the
 radius `R` the certificate is aimed at, passed to the sweep.
 """
@@ -84,9 +116,9 @@ function certify_split(op::LinOp, Q::AbstractMatrix; order = :auto, compression 
     if hermitian && op.stored !== nothing
         ishermitian(op.stored) || error("hermitian = true but the stored matrix is not Hermitian")
     end
-    full = compression === true || compression === :full
+    full = compression === true || compression === :full || compression === :schur
     full || compression === false || compression === :none ||
-        error("compression must be :full or :none (or a Bool)")
+        error("compression must be :full, :schur or :none (or a Bool)")
     fd = frame_data(op, Q; coupling)
     t1 = time()
     if far_bound === nothing
@@ -102,12 +134,14 @@ function certify_split(op::LinOp, Q::AbstractMatrix; order = :auto, compression 
     comp = nothing
     etaG = Inf
     if full && isfinite(abar) && size(Q, 2) > 0
-        comp = verifyeigall(_complex_ball(BallMatrix(Matrix(mid(G)))))
+        comp = compression === :schur ? SchurCount(Matrix(mid(G))) :
+               verifyeigall(_complex_ball(BallMatrix(Matrix(mid(G)))))
         α = fd.α
         ηα = div_up(mul_up(mul_up(α, add_up(1.0, sqrt_up(add_up(1.0, α)))),
                 _hi(upper_bound_L2_opnorm(G; svd = true))), sub_down(1.0, α))
         ρ = _hi(upper_bound_L2_opnorm(BallMatrix(Matrix(rad(G))); svd = true))
         etaG = add_up(ηα, ρ)
+        comp isa SchurCount && (etaG = add_up(etaG, comp.etaS))
     end
     t3 = time()
     return SplitCertificate(size(Q, 1), size(Q, 2), Matrix(Q), fd.α, G, fd.Mq, gbar, abar,
@@ -193,7 +227,34 @@ function check_circle(sc::SplitCertificate, c::Number, r::Real; region::Symbol =
 end
 
 "Whether the certificate carries discs holding all the eigenvalues of the compression, with counts."
-_has_counts(sc::SplitCertificate) = sc.comp !== nothing && inclusion_discs(sc.comp)[4]
+_has_counts(sc::SplitCertificate) = sc.comp !== nothing && _discs(sc.comp)[4]
+
+# the discs, their counts and whether they cover the spectrum: those of `inclusion_discs` for
+# `verifyeigall`, the exact points T_ii (radius 0, count 1) for a Schur count
+_discs(r::VerifyEigAllResult) = inclusion_discs(r)
+_discs(s::SchurCount) = (s.values, zeros(real(eltype(s.values)), length(s.values)),
+    ones(Int, length(s.values)), true)
+
+# the number of eigenvalues outside |z| = R, and in the open disc D(c, ρ), with `ok` false when
+# one meets the circle: `eigencount_outside` and `eigencount_in_disc` for `verifyeigall`; for a
+# Schur count, the points T_ii compared with directed rounding
+_count_outside(r::VerifyEigAllResult, R) = eigencount_outside(r, R)
+_count_in_disc(r::VerifyEigAllResult, c, ρ) = eigencount_in_disc(r, c, ρ)
+function _count_outside(s::SchurCount, R)
+    cnt = 0
+    for λ in s.values
+        abs_down(λ) > R ? (cnt += 1) : (abs_up(λ) < R || return (0, false))
+    end
+    return (cnt, true)
+end
+function _count_in_disc(s::SchurCount, c, ρ)
+    c = convert(eltype(s.values), c)
+    cnt = 0
+    for λ in s.values
+        dist_up(λ, c) < ρ ? (cnt += 1) : (dist_down(λ, c) > ρ || return (0, false))
+    end
+    return (cnt, true)
+end
 
 # the homotopy of the header: a count read off G holds for Z*AZ when σ11 > η_α on the contour
 _transfers(sc::SplitCertificate, chk::CircleCheck) = chk.ok && chk.minσ11 > sc.etaG
@@ -214,7 +275,7 @@ of G it holds, with multiplicity.
 """
 function _comps(sc::SplitCertificate)
     _has_counts(sc) || return NamedTuple[]
-    ctr, rad_, cnt_, _ = inclusion_discs(sc.comp)
+    ctr, rad_, cnt_, _ = _discs(sc.comp)
     balls = [_ball64(ctr[i], rad_[i]) for i in eachindex(ctr)]
     out = NamedTuple[]
     for idx in overlap_components(balls)
@@ -237,7 +298,7 @@ function count_disc(sc::SplitCertificate, c::Number, r::Real; kwargs...)
     chk = check_circle(sc, c, r; region = :interior, kwargs...)
     (chk.ok && chk.region_ok && _has_counts(sc) && _transfers(sc, chk)) || return (0, false, chk)
     cc, rr = _circle_args(c, r)
-    cnt, okc = eigencount_in_disc(sc.comp, cc, rr)
+    cnt, okc = _count_in_disc(sc.comp, cc, rr)
     return (cnt, okc, chk)
 end
 
@@ -302,7 +363,7 @@ by the homotopy of the header.
 function count_exterior(sc::SplitCertificate, R::Real; kwargs...)
     chk = check_circle(sc, 0.0, R; region = :exterior, kwargs...)
     (chk.ok && chk.region_ok && _has_counts(sc) && _transfers(sc, chk)) || return (0, false, chk)
-    cnt, okc = eigencount_outside(sc.comp, Float64(R))
+    cnt, okc = _count_outside(sc.comp, Float64(R))
     return (cnt, okc, chk)
 end
 
@@ -364,8 +425,8 @@ function certify_projector(sc::SplitCertificate, c::Number, r::Real; region::Sym
     arclen = _hi(mul_up(mul_up(2.0, nextfloat(Float64(π))), _hi(r)))
     cnt = -1
     if ok && _has_counts(sc) && _transfers(sc, chk)
-        k, okc = region === :exterior ? eigencount_outside(sc.comp, r) :
-                 eigencount_in_disc(sc.comp, c, r)
+        k, okc = region === :exterior ? _count_outside(sc.comp, r) :
+                 _count_in_disc(sc.comp, c, r)
         okc && (cnt = k)
     end
     return ProjectorCertificate(ok, region, c, r, b, M, M0, arclen, normP, b, cnt, chk)

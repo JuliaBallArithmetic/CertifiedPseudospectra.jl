@@ -76,3 +76,32 @@ end
         @test minimum(info64.ritz_sv) > 1e-15
     end
 end
+
+# compression = :schur: the eigenvalues of the compression counted through the diagonal of a Schur
+# pair of its midpoint, with ‖ZTZ⁻¹ − mid(G)‖ added to the homotopy bound. On eigenvalues 10^-(2k),
+# k = 0..19 and below, at 256 bits: the eleven of modulus > 1e-21 outside |z| = 1e-21.
+@testset "generic precision: Schur count of the compression" begin
+    setprecision(BigFloat, 256) do
+        rng = Random.MersenneTwister(13)
+        n = 60
+        λ = vcat(big(10.0) .^ -(0:2:38), big(10.0) .^ -(40:(40 + n - 21)))
+        V = Matrix(qr(big.(randn(rng, n, n))).Q) + big(0.1) * big.(randn(rng, n, n))
+        A = V * Diagonal(λ) / V
+        Ab = BallMatrix(A)
+        R = big(1e-21)
+        Q, _ = two_sided_frame(x -> A * x, x -> A' * x, n, R; ks = 16, T = BigFloat)
+        Qb = BallMatrix(Matrix{BigFloat}(Q))
+        Pb = BallMatrix(Matrix{BigFloat}(I, n, n)) - Qb * Qb'
+        gbar = svd_bound_L2_opnorm(Pb * Ab * Pb)
+        abar = svd_bound_L2_opnorm(Ab)
+        @test gbar < R
+        sc = certify_split(LinOp(Ab), Q; far_bound = (gbar, abar), compression = :schur)
+        @test sc.comp isa SchurCount && sc.comp.etaS < 1e-60
+        cnt, ok, chk = count_exterior(sc, R)
+        @test ok && cnt == count(>(R), λ) == 11
+        @test chk.minσ11 > sc.etaG
+        # a disc about the eigenvalue 1e-10 holding it alone
+        c1, ok1, _ = count_disc(sc, big(1e-10) + 0im, big(1e-11))
+        @test ok1 && c1 == 1
+    end
+end
