@@ -506,4 +506,5 @@ end
 
 include("test_reproducibility.jl")
 include("test_generic_precision.jl")
+include("test_depth_search.jl")
 

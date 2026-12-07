@@ -166,7 +166,7 @@ task runs. The user's `Amul`/`Aadj` must be safe to call from several threads.
 | `prop:frame` | not code | its last claim gives `dmin` in `helper_diagnose` (uncertified) |
 | `sec:exterior` | `SplitCertificate`, `certify_split` | the four numbers: `gbar` (§4, or `far_bound`), `γ1`, `γ2`, and σ11 through `sigma11_lo` |
 | `cor:gap` | `certify_gap(sc, R)` | `certified` requires the exterior cover, `region_ok` and an exterior count of 1; the isolation discs of `cor:agree` are reported (`isolated`) but not required |
-| `sec:depth` | not in `src/` | the search over `ks` (from 0, then from `#{σ_i ≥ R}`, doubled, then bisected back) is in `bench/effective_frame.jl` and `bench/certify_feasible.jl` |
+| `sec:depth` | `depth_search` (`src/frame.jl`) | from `ks = 0`, then from `#{σ_i ≥ R}`, doubled (clamped at `kmax`) and bisected back, first until `ḡ < R` and then until the cover completes; the caller supplies the trial (frame, certified `ḡ`, cover). `bench/effective_frame.jl` and `bench/certify_feasible.jl` carry their own copy of the loop with a single condition |
 | `rem:twice`, `rem:limits` | not code | the cap on `dim Q` is the bench scripts' `ksmax` |
 | `sec:almostortho`, `eq:alpha` | `frame_alpha` | `α` = `upper_bound_L2_opnorm(Mq − I; svd = true)`, the least of several bounds as the paper says; `frame_data` throws unless `α < 1` |
 | `prop:almostortho`, `eq:alphacond` | `isometry_bounds`, `sigma11_lo` | `σ11 = σ̃11/(1 + α)`, `γ_i/√(1 − α)`; `assembly_floor` applied to these is `eq:alphacond`, the two factors multiplying to `κ² = (1+α)/(1−α)` |
@@ -185,7 +185,6 @@ Entry points (matrix-free signature `(Amul, Aadj, n; kwargs...)` and dense wrapp
   returns the bound, `‖P‖` and the dimension, no basis.
 - The sweep fallback for the couplings of an implicit `Q` (`sec:coupling`): `frame_data` needs
   the columns of `Q`.
-- The search of `sec:depth` is not a function of the package; it lives in the bench scripts.
 - BigFloat: the certified path is Float64/ComplexF64 only (`assembly_floor` and the other §2
   formulas convert their arguments to Float64; the sweep's constants use `unit_roundoff(Float64)`
   and `subnormal_min(Float64)`).

@@ -48,3 +48,31 @@
         @test certify_exterior(scc, R).count == 2
     end
 end
+
+# The frame itself in BigFloat: the Golub-Kahan-Lanczos recurrence, its start vector and its bidiagonal
+# are kept in the working precision and it stops at that unit roundoff, so on singular values
+# 2^-(i-1) it reaches i = 71 (about 8e-22) with Ritz values correct to the roundoff of σ₁, where
+# the Float64 recurrence stops near 1e-14. With both sides spanned, ‖P⊥AP⊥‖ ≤ σ_{ks+1} (prop:frame).
+@testset "generic precision: BigFloat frame" begin
+    setprecision(BigFloat, 256) do
+        n = 160
+        rng = Random.MersenneTwister(7)
+        U = Matrix(qr(big.(randn(rng, n, n))).Q)      # orthogonal to the BigFloat roundoff
+        V = Matrix(qr(big.(randn(rng, n, n))).Q)
+        s = big(2.0) .^ -(0:(n - 1))
+        A = U * Diagonal(s) * V'
+        ks = 70
+        Q, info = two_sided_frame(x -> A * x, x -> A' * x, n, big(2.0)^-75; ks, keig = false,
+            T = BigFloat)
+        @test eltype(Q) == BigFloat && eltype(info.ritz_sv) == BigFloat
+        @test info.dimQ == 2ks
+        @test maximum(abs.(info.ritz_sv[1:ks] .- s[1:ks])) <= big(2.0)^-230   # roundoff of σ₁ = 1
+        @test norm(Q' * Q - I) <= big(2.0)^-200
+        P = I - Q * Q'
+        @test opnorm(P * A * P) <= s[ks + 1] * (1 + big(2.0)^-100)
+        # the Float64 recurrence stops near its own roundoff
+        A64 = Float64.(A)
+        _, info64 = two_sided_frame(x -> A64 * x, x -> A64' * x, n, 1e-20; ks, keig = false)
+        @test minimum(info64.ritz_sv) > 1e-15
+    end
+end
