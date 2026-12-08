@@ -171,12 +171,29 @@ accepted for the callers that name it; it is the only method.
 function sigma11_lo(sc::SplitCertificate, z::Number; method::Symbol = :svd)
     method === :svd || method === :auto ||
         error("sigma11_lo: the only method is :svd (got $(repr(method)))")
-    sc.k == 0 && return Inf
-    # z is exact in the precision of the pencil (a Float64 sample point, or the pencil's own type)
-    zc = convert(complex(eltype(mid(sc.G)) <: Complex ? real(eltype(mid(sc.G))) : eltype(mid(sc.G))), z)
-    v = _lo(svd_lower_bound_sigma_min(sc.G - zc * sc.M; method = SVD_METHOD))
-    return div_down(v, add_up(1.0, sc.α))
+    return _sigma11_lo(sc.G, sc.M, sc.α, z)
 end
+
+# the bound of `sigma11_lo` from the pencil alone, which is all a worker of
+# `distributed_sigma11` holds
+function _sigma11_lo(G::BallMatrix, M::BallMatrix, α::Real, z::Number)
+    size(G, 2) == 0 && return Inf
+    # z is exact in the precision of the pencil (a Float64 sample point, or the pencil's own type)
+    zc = convert(complex(eltype(mid(G)) <: Complex ? real(eltype(mid(G))) : eltype(mid(G))), z)
+    v = _lo(svd_lower_bound_sigma_min(G - zc * M; method = SVD_METHOD))
+    return div_down(v, add_up(1.0, α))
+end
+
+"""
+    distributed_sigma11(pool, sc) -> evaluate
+
+An evaluator for [`check_circle`](@ref)'s keyword `evaluate`: the pencil of `sc` (`G`, `M`, `α`)
+and the BigFloat precision are sent once to every worker of the `Distributed.WorkerPool` `pool`
+(which must have `CertifiedPseudospectra` loaded), and `evaluate(zs)` returns
+[`sigma11_lo`](@ref)`(sc, z)` for the points `zs`, computed on the workers by `pmap`, the same
+function on the same data. Defined by the `Distributed` extension.
+"""
+function distributed_sigma11 end
 
 """
     sigma22_lo(sc, z) -> Float64

@@ -102,7 +102,7 @@ end
 
 """
     check_circle(σ11lo, ḡ, γ1, γ2, c, r; region, nθ = 64, maxdepth = 6, σ22lo = nothing,
-                 arcs = nothing)
+                 arcs = nothing, evaluate = nothing)
 
 Certify the hypothesis of prop:count on the circle `Γ = {|z − c| = r}` (or on the sub-arcs
 `arcs`, a list of angle intervals `(θa, θb)`). `σ11lo(z)` must return a certified lower bound on
@@ -117,6 +117,12 @@ tested with these arc-wise lower bounds; an arc that fails is bisected, up to `m
 
 `region = :interior` also checks `D ∪ Γ ⊆ {|z| > ḡ}` for the open disc `D`, i.e. `|c| − r > ḡ`;
 `region = :exterior` (only for `c = 0`) checks it for `D = {|z| > r}`, i.e. `r > ḡ`.
+
+The samples are evaluated in rounds: the initial ones, then, round after round, the midpoints of
+every arc that failed in the round before. `evaluate(zs)` returns the lower bounds `σ11lo` at the
+points `zs` of one round; by default it runs `σ11lo` on the threads, and
+[`distributed_sigma11`](@ref) gives one that runs on the workers of a `Distributed` pool. On a
+circle that passes, the points evaluated, the floor and the minima do not depend on the order.
 """
 # A circle given in Float64 stays Float64; a centre or radius given in BigFloat makes the whole
 # circle BigFloat (centre, radius and sample points), so that a disc around an eigenvalue of size
@@ -128,7 +134,7 @@ end
 
 function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real;
         region::Symbol = :interior, nθ::Int = 64, maxdepth::Int = 6, σ22lo = nothing,
-        arcs = nothing)
+        arcs = nothing, evaluate = nothing)
     c, r = _circle_args(c, r)
     gbar = _hi(gbar)
     region_ok = if region === :interior
@@ -140,23 +146,40 @@ function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real
     end
     arcs0 = arcs === nothing ? [(0.0, 2π)] : arcs
     ok, floor, nev, m11, m22, reason = _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c, r, arcs0; nθ,
-        maxdepth)
+        maxdepth, evaluate)
     return CircleCheck(c, r, ok, region_ok, region, ok ? floor : 0.0, nev, m11, m22, reason)
 end
 
 # `pass(l11, l22) -> (floor, ok)` is the hypothesis tested with the arc-wise lower bounds; by
 # default that of thm:assembly. `_transfer_circle` (splitting.jl) tests σ11 > η alone.
 function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; nθ, maxdepth,
-        pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2)) where {T <: Union{Float64, BigFloat}}
+        pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2),
+        evaluate = nothing) where {T <: Union{Float64, BigFloat}}
     u = unit_roundoff(T)
     δ = mul_up(8u, add_up(abs_up(c), r))
     s22(z) = σ22lo === nothing ? _lo(sub_down(abs_down(z), T(gbar))) : _lo(σ22lo(z))
+    point(θ) = c + r * cis(T(θ))
+    # one round of samples: σ11lo is an SVD of the compression, the cost of the whole check in
+    # BigFloat; the points of a round are independent
+    function threaded(zs)
+        out = Vector{Float64}(undef, length(zs))
+        Threads.@threads for i in eachindex(zs)
+            out[i] = _lo(σ11lo(zs[i]))
+        end
+        return out
+    end
+    evalmany = evaluate === nothing ? threaded : (zs -> Float64[_lo(v) for v in evaluate(zs)])
     nev = 0
     vals = Dict{Float64, Tuple{Float64, Float64}}()
-    ev(θ) = get!(vals, θ) do
-        nev += 1
-        z = c + r * cis(T(θ))
-        (_lo(σ11lo(z)), s22(z))
+    function sample!(θs)
+        new = unique!(sort!([θ for θ in θs if !haskey(vals, θ)]))
+        isempty(new) && return
+        zs = point.(new)
+        v11 = evalmany(zs)
+        for i in eachindex(new)
+            vals[new[i]] = (v11[i], s22(zs[i]))
+        end
+        nev += length(new)
     end
     arcs = Tuple{Float64, Float64, Int}[]
     step = 2π / nθ
@@ -172,65 +195,54 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
     floor = Inf
     m11 = Inf
     m22 = Inf
-    # The initial samples are independent: evaluate them on the threads (σ11lo is an SVD of the
-    # compression, the cost of the whole check in BigFloat), then fill the table in order.
-    θs = unique!(sort!([a[1] for a in arcs] ∪ [a[2] for a in arcs]))
-    pre = Vector{Tuple{Float64, Float64}}(undef, length(θs))
-    Threads.@threads for i in eachindex(θs)
-        z = c + r * cis(T(θs[i]))
-        pre[i] = (_lo(σ11lo(z)), s22(z))
-    end
-    for i in eachindex(θs)
-        vals[θs[i]] = pre[i]
-    end
-    nev += length(θs)
+    sample!(vcat([a[1] for a in arcs], [a[2] for a in arcs]))
     # Every initial sample first, with no Lipschitz margin: if the hypothesis fails at one of them no
     # refinement can pass, and finding that before any bisection saves the refinement elsewhere.
     for (θa, _, _) in arcs
-        a = ev(θa)
+        a = vals[θa]
         _, oka = pass(a[1], a[2])
         if !oka
             return false, 0.0, nev, a[1], a[2], :point_fails
         end
     end
     while !isempty(arcs)
-        θa, θb, d = pop!(arcs)
-        a = ev(θa)
-        b = ev(θb)
-        h = _hi(add_up(mul_up(r, T(div_up(sub_up(θb, θa), 2.0))), δ))
-        l11 = sub_down(min(a[1], b[1]), h)
-        l22 = sub_down(min(a[2], b[2]), h)
-        f, fok = pass(l11, l22)
-        if fok
-            # only the accepted arcs enter the minima: they cover Γ, and a bisected arc's own
-            # (coarser) values would only make σ11, σ22 and the floor look worse than certified
-            floor = min(floor, f)
-            m11 = min(m11, l11)
-            m22 = min(m22, l22)
-        else
-            # Before bisecting, the endpoints themselves with no Lipschitz margin: if the hypothesis
-            # fails at a sample, no refinement can pass and the failure is the operator's, not the
-            # budget's. Otherwise the arc is bisected, unless the depth cap or the floating-point
-            # resolution of the angle stops it, which is reported as such.
-            _, oka = pass(a[1], a[2])
-            _, okb = pass(b[1], b[2])
-            θm = (θa + θb) / 2
-            stop = !(oka && okb) ? :point_fails :
-                   d >= maxdepth ? :maxdepth :
-                   (θm == θa || θm == θb) ? :not_refinable : :none
-            if stop === :none
-                push!(arcs, (θa, θm, d + 1))
-                push!(arcs, (θm, θb, d + 1))
-            else
-                ok = false
-                reason = stop
+        next = Tuple{Float64, Float64, Int}[]
+        for (θa, θb, d) in arcs
+            a = vals[θa]
+            b = vals[θb]
+            h = _hi(add_up(mul_up(r, T(div_up(sub_up(θb, θa), 2.0))), δ))
+            l11 = sub_down(min(a[1], b[1]), h)
+            l22 = sub_down(min(a[2], b[2]), h)
+            f, fok = pass(l11, l22)
+            if fok
+                # only the accepted arcs enter the minima: they cover Γ, and a bisected arc's own
+                # (coarser) values would only make σ11, σ22 and the floor look worse than certified
+                floor = min(floor, f)
                 m11 = min(m11, l11)
                 m22 = min(m22, l22)
-                break
+            else
+                # Before bisecting, the endpoints themselves with no Lipschitz margin: if the
+                # hypothesis fails at a sample, no refinement can pass and the failure is the
+                # operator's, not the budget's. Otherwise the arc is bisected, unless the depth cap
+                # or the floating-point resolution of the angle stops it, which is reported as such.
+                _, oka = pass(a[1], a[2])
+                _, okb = pass(b[1], b[2])
+                θm = (θa + θb) / 2
+                stop = !(oka && okb) ? :point_fails :
+                       d >= maxdepth ? :maxdepth :
+                       (θm == θa || θm == θb) ? :not_refinable : :none
+                if stop === :none
+                    push!(next, (θa, θm, d + 1))
+                    push!(next, (θm, θb, d + 1))
+                else
+                    return false, 0.0, nev, min(m11, l11), min(m22, l22), stop
+                end
             end
         end
+        arcs = next
+        sample!([a[2] for a in arcs])        # the midpoints: the other endpoints are known
     end
-    return ok, (ok ? floor : 0.0), nev, m11, m22, reason
+    return ok, floor, nev, m11, m22, reason
 end
 
 """
