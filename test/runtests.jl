@@ -508,4 +508,5 @@ include("test_reproducibility.jl")
 include("test_generic_precision.jl")
 include("test_depth_search.jl")
 include("test_distributed_sigma11.jl")
+include("test_circle_trace.jl")
 

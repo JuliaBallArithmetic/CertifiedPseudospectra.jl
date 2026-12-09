@@ -101,8 +101,30 @@ struct CircleCheck
 end
 
 """
+    CircleTrace()
+
+The whole cover of one [`check_circle`](@ref), filled in when passed as its keyword `trace`
+(`CircleCheck` keeps only the minima). `center` and `radius` are the circle's; each entry of
+`samples` is `(θ, σ11, σ22)` for one point evaluated, `z = center + radius·cis(θ)` in the precision
+of the circle, with `σ11` the certified lower bound returned by the evaluator and `σ22` that of
+`σ22lo` (or eq:farshort), both rounded down to Float64; each entry of `arcs` is
+`(θa, θb, depth, l11, l22, floor, ok)` for one arc tested, with `l11`, `l22` the arc-wise lower bounds
+`min(endpoints) − h` and `(floor, ok)` the hypothesis test on them (thm:assembly by default). On a
+circle that passes, the accepted arcs cover it and their least `floor` is `CircleCheck.floor`.
+Samples are listed in the order of the rounds, arcs in the order tested.
+"""
+mutable struct CircleTrace
+    center::Number
+    radius::Real
+    samples::Vector{Tuple{Float64, Float64, Float64}}
+    arcs::Vector{Tuple{Float64, Float64, Int, Float64, Float64, Float64, Bool}}
+end
+CircleTrace() = CircleTrace(0.0, 0.0, Tuple{Float64, Float64, Float64}[],
+    Tuple{Float64, Float64, Int, Float64, Float64, Float64, Bool}[])
+
+"""
     check_circle(σ11lo, ḡ, γ1, γ2, c, r; region, nθ = 64, maxdepth = 6, σ22lo = nothing,
-                 arcs = nothing, evaluate = nothing)
+                 arcs = nothing, evaluate = nothing, trace = nothing)
 
 Certify the hypothesis of prop:count on the circle `Γ = {|z − c| = r}` (or on the sub-arcs
 `arcs`, a list of angle intervals `(θa, θb)`). `σ11lo(z)` must return a certified lower bound on
@@ -123,6 +145,7 @@ every arc that failed in the round before. `evaluate(zs)` returns the lower boun
 points `zs` of one round; by default it runs `σ11lo` on the threads, and
 [`distributed_sigma11`](@ref) gives one that runs on the workers of a `Distributed` pool. On a
 circle that passes, the points evaluated, the floor and the minima do not depend on the order.
+`trace`, a [`CircleTrace`](@ref), receives every sample and every arc tested.
 """
 # A circle given in Float64 stays Float64; a centre or radius given in BigFloat makes the whole
 # circle BigFloat (centre, radius and sample points), so that a disc around an eigenvalue of size
@@ -134,8 +157,11 @@ end
 
 function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real;
         region::Symbol = :interior, nθ::Int = 64, maxdepth::Int = 6, σ22lo = nothing,
-        arcs = nothing, evaluate = nothing)
+        arcs = nothing, evaluate = nothing, trace::Union{Nothing, CircleTrace} = nothing)
     c, r = _circle_args(c, r)
+    if trace !== nothing
+        trace.center, trace.radius = c, r
+    end
     gbar = _hi(gbar)
     region_ok = if region === :interior
         sub_down(abs_down(c), r) > gbar
@@ -146,7 +172,7 @@ function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real
     end
     arcs0 = arcs === nothing ? [(0.0, 2π)] : arcs
     ok, floor, nev, m11, m22, reason = _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c, r, arcs0; nθ,
-        maxdepth, evaluate)
+        maxdepth, evaluate, trace)
     return CircleCheck(c, r, ok, region_ok, region, ok ? floor : 0.0, nev, m11, m22, reason)
 end
 
@@ -154,7 +180,7 @@ end
 # default that of thm:assembly. `_transfer_circle` (splitting.jl) tests σ11 > η alone.
 function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; nθ, maxdepth,
         pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2),
-        evaluate = nothing) where {T <: Union{Float64, BigFloat}}
+        evaluate = nothing, trace = nothing) where {T <: Union{Float64, BigFloat}}
     u = unit_roundoff(T)
     δ = mul_up(8u, add_up(abs_up(c), r))
     s22(z) = σ22lo === nothing ? _lo(sub_down(abs_down(z), T(gbar))) : _lo(σ22lo(z))
@@ -178,6 +204,7 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
         v11 = evalmany(zs)
         for i in eachindex(new)
             vals[new[i]] = (v11[i], s22(zs[i]))
+            trace === nothing || push!(trace.samples, (new[i], vals[new[i]]...))
         end
         nev += length(new)
     end
@@ -214,6 +241,7 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
             l11 = sub_down(min(a[1], b[1]), h)
             l22 = sub_down(min(a[2], b[2]), h)
             f, fok = pass(l11, l22)
+            trace === nothing || push!(trace.arcs, (θa, θb, d, l11, l22, Float64(f), fok))
             if fok
                 # only the accepted arcs enter the minima: they cover Γ, and a bisected arc's own
                 # (coarser) values would only make σ11, σ22 and the floor look worse than certified

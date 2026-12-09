@@ -67,7 +67,7 @@ for (T, old) in ((SylvesterResolventResult, :precomputation_success),
 end
 
 export assembly_floor, blockdom_floor, farshort_lo, inclusion_delta
-export CircleCheck, check_circle, union_boundary_arcs, projector_bound
+export CircleCheck, CircleTrace, check_circle, union_boundary_arcs, projector_bound
 export EigInterval, selfadj_enclosure, selfadj_count, weyl_pairing
 export LinOp, FrameData, frame_data, frame_alpha, isometry_bounds, compression_ball
 export epsP_up, etaP_up, onestep_up, trace_sweep, SweepSums, estimate_orders
