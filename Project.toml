@@ -1,6 +1,6 @@
 name = "CertifiedPseudospectra"
 uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Isaia Nisoli <nisoli@im.ufrj.br>"]
 
 [deps]
