@@ -31,3 +31,5 @@ and `../..`); they and `bench/fpsweep/` take BallArithmetic from the registry (0
 takes RigorousInvariantMeasures from GitHub at a pinned commit. `test/test_reproducibility.jl` fails
 if any of their manifests points to a path outside the repository. Instantiate them with
 `julia --project=bench -e 'using Pkg; Pkg.instantiate()'`.
+To rerun the experiments of the paper as they were run, use the branch `reverse-ritz-paper-env`
+(tag `reverse-ritz-reproduce`), whose `bench/README.md` lists the commits its environments pin.
