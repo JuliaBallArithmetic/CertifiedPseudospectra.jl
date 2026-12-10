@@ -3,3 +3,7 @@ BallArithmetic = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 JLD2 = "033835bb-8acc-5ee8-8aae-3f567f8a3819"
 RigorousPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
+
+[sources]
+RigorousPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl", rev = "d9cd05ccd7a10f80e5e93f7ef80c7cfde9d8c2c9"}
+BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl", rev = "386fdbfb813774e626415c8bf5819e3ec69313be"}

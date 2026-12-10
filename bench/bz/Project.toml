@@ -9,3 +9,8 @@ RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
 RigorousPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+
+[sources]
+RigorousPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl", rev = "c1c6580d9b6904f74672bf8ae846d33de78cd1b7"}
+BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl", rev = "386fdbfb813774e626415c8bf5819e3ec69313be"}
+RigorousInvariantMeasures = {url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl", rev = "ff173e74f1676d071ef22aa447a641f138c214c1"}
