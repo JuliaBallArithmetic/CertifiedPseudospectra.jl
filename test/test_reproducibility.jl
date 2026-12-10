@@ -36,6 +36,22 @@ end
         end
     end
 
+    # The bench environments run the paper's experiments, so they obey the same rule;
+    # a path inside this repository (the package itself, `..` or `../..`) is the
+    # one a clone reconstructs, and any other is a working copy elsewhere.
+    @testset "bench Manifests pin no paths outside the repository" begin
+        for dir in ("bench", joinpath("bench", "bz"), joinpath("bench", "fpsweep"))
+            manifest = joinpath(ROOT, dir, "Manifest.toml")
+            isfile(manifest) || continue
+            outside = filter(dev_path_deps(manifest)) do o
+                p = strip(split(o, " => ")[2])
+                isabspath(p) || normpath(joinpath(ROOT, dir, p)) != normpath(ROOT * "/")
+            end
+            isempty(outside) || @info "path dependencies outside the repository" dir outside
+            @test isempty(outside)
+        end
+    end
+
     # Data does not live in the code repository. A committed binary lets the
     # code quietly stop being able to regenerate it.
     @testset "no data committed under data/" begin

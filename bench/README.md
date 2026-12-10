@@ -26,5 +26,8 @@ paper's), named
 `certify_feasible.jl` and `effective_frame.jl` rebuild and save only the frames of their earlier
 output.
 
-The environments `bench/` and `bench/bz/` `dev` this package and BallArithmetic; instantiate them
-with `julia --project=bench -e 'using Pkg; Pkg.instantiate()'`.
+The environments `bench/` and `bench/bz/` take this package from the checkout (`[sources]`, `..`
+and `../..`); they and `bench/fpsweep/` take BallArithmetic from the registry (0.4), and `bench/bz/`
+takes RigorousInvariantMeasures from GitHub at a pinned commit. `test/test_reproducibility.jl` fails
+if any of their manifests points to a path outside the repository. Instantiate them with
+`julia --project=bench -e 'using Pkg; Pkg.instantiate()'`.

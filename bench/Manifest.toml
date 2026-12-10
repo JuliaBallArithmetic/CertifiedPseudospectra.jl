@@ -2,7 +2,7 @@
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "af48dceedf73130d40617d591832d5919d0b5570"
+project_hash = "985d739b4f493c6ae9755845b70f20f07af60bba"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -78,29 +78,28 @@ uuid = "39de3d68-74b9-583c-8d2d-e117c070f3a9"
 version = "0.4.8"
 
 [[deps.BallArithmetic]]
-deps = ["Combinatorics", "DoubleFloats", "GenericLinearAlgebra", "GenericSchur", "JLD2", "LinearAlgebra", "MacroTools", "MultiFloats", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
-git-tree-sha1 = "d96a59c01c4cd64e2962f9187d9b218ccd978828"
+deps = ["Combinatorics", "GenericLinearAlgebra", "GenericSchur", "LinearAlgebra", "MacroTools", "MatrixEquations", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
+git-tree-sha1 = "f8a3a72f91021a111e4de1eafdd60fbbb969bd0c"
 uuid = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
-version = "0.3.0"
+version = "0.4.1"
 
     [deps.BallArithmetic.extensions]
     ArbNumericsExt = "ArbNumerics"
     CUDAExt = "CUDA"
     CuTileExt = ["cuTile", "CUDACore"]
-    DistributedExt = "Distributed"
-    DoubleFloatsExt = "DoubleFloats"
     FFTExt = "FFTW"
     GenericLinearAlgebraExt = "GenericLinearAlgebra"
     IntervalArithmeticExt = "IntervalArithmetic"
-    MultiFloatsExt = "MultiFloats"
+    LinearProgrammingExt = ["JuMP", "HiGHS"]
 
     [deps.BallArithmetic.weakdeps]
     ArbNumerics = "7e558dbc-694d-5a72-987c-6f4ebed21442"
     CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
     CUDACore = "bd0ed864-bdfe-4181-a5ed-ce625a5fdea2"
-    Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
     FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+    HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
     IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
+    JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
     cuTile = "0dea8319-8c4a-4662-a73d-20234d115b9a"
 
 [[deps.Base64]]
@@ -156,6 +155,16 @@ deps = ["Artifacts", "Bzip2_jll", "CompilerSupportLibraries_jll", "Fontconfig_jl
 git-tree-sha1 = "1fa950ebc3e37eccd51c6a8fe1f92f7d86263522"
 uuid = "83423d85-b0ee-5818-9007-b63ccbeb887a"
 version = "1.18.7+0"
+
+[[deps.CertifiedPseudospectra]]
+deps = ["BallArithmetic", "JLD2", "LinearAlgebra", "Random", "SparseArrays"]
+path = ".."
+uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
+version = "0.1.0"
+weakdeps = ["Distributed"]
+
+    [deps.CertifiedPseudospectra.extensions]
+    DistributedExt = "Distributed"
 
 [[deps.ChainRulesCore]]
 deps = ["Compat", "LinearAlgebra"]
@@ -328,12 +337,6 @@ version = "0.25.126"
 git-tree-sha1 = "7442a5dfe1ebb773c29cc2962a8980f47221d76c"
 uuid = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
 version = "0.9.5"
-
-[[deps.DoubleFloats]]
-deps = ["GenericLinearAlgebra", "LinearAlgebra", "Printf", "Quadmath", "Random", "SpecialFunctions"]
-git-tree-sha1 = "341267a7b8db517bef61e704a46f02f2672b3a15"
-uuid = "497a8b3b-efae-58df-a0af-a86822472b78"
-version = "1.9.1"
 
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
@@ -844,6 +847,18 @@ deps = ["Libdl", "OpenBLAS_jll", "libblastrampoline_jll"]
 uuid = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 version = "1.12.0"
 
+[[deps.LinearMaps]]
+deps = ["LinearAlgebra"]
+git-tree-sha1 = "68cc46ead8b16271078f190201a979c9bea00be0"
+uuid = "7a12625a-238d-50fd-b39a-03d52299707e"
+version = "3.11.5"
+weakdeps = ["ChainRulesCore", "SparseArrays", "Statistics"]
+
+    [deps.LinearMaps.extensions]
+    LinearMapsChainRulesCoreExt = "ChainRulesCore"
+    LinearMapsSparseArraysExt = "SparseArrays"
+    LinearMapsStatisticsExt = "Statistics"
+
 [[deps.LogExpFunctions]]
 deps = ["DocStringExtensions", "IrrationalConstants", "LinearAlgebra"]
 git-tree-sha1 = "13ca9e2586b89836fd20cccf56e57e2b9ae7f38f"
@@ -897,6 +912,12 @@ git-tree-sha1 = "aa1078778be5a8e5259ff04fbc3d258b3e78d464"
 uuid = "0a4f8689-d25c-4efe-a92b-7142dfc1aa53"
 version = "0.6.9"
 
+[[deps.MatrixEquations]]
+deps = ["LinearAlgebra", "LinearMaps"]
+git-tree-sha1 = "07ad1a75d7749cd1e6d961cf68c50e5e1f3db226"
+uuid = "99c1a7ee-ab34-5fd5-8076-27c950a045f4"
+version = "3.0.1"
+
 [[deps.Missings]]
 deps = ["DataAPI"]
 git-tree-sha1 = "ec4f7fbeab05d7747bdf98eb74d130a2a2ed298d"
@@ -921,12 +942,6 @@ version = "2025.11.4"
 git-tree-sha1 = "cac9cc5499c25554cba55cd3c30543cff5ca4fab"
 uuid = "46d2c3a1-f734-5fdb-9937-b9b9aeba4221"
 version = "0.2.4"
-
-[[deps.MultiFloats]]
-deps = ["LinearAlgebra", "Printf", "Random", "SIMD"]
-git-tree-sha1 = "39ffa6286f40544ecea725d8031c615e79d88d45"
-uuid = "bdf0d083-296b-4888-a5b6-7498122e68a5"
-version = "2.3.0"
 
 [[deps.NaNMath]]
 deps = ["OpenLibm_jll"]
@@ -1143,16 +1158,6 @@ version = "2.11.3"
     [deps.QuadGK.weakdeps]
     Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
 
-[[deps.Quadmath]]
-deps = ["Compat", "Printf", "Random"]
-git-tree-sha1 = "79cd6923b7e5fdb4130cdb0f6c0038d7f65a9717"
-uuid = "be4d8f0f-7fa4-5f49-b795-2f01399ab2dd"
-version = "1.0.1"
-weakdeps = ["SpecialFunctions"]
-
-    [deps.Quadmath.extensions]
-    QuadmathSpecialFunctionsExt = ["SpecialFunctions"]
-
 [[deps.REPL]]
 deps = ["InteractiveUtils", "JuliaSyntaxHighlighting", "Markdown", "Sockets", "StyledStrings", "Unicode"]
 uuid = "3fa0cd96-eef1-5676-8a61-b3b8758bbffb"
@@ -1194,12 +1199,6 @@ deps = ["UUIDs"]
 git-tree-sha1 = "62389eeff14780bfe55195b7204c0d8738436d64"
 uuid = "ae029012-a4dd-5104-9daa-d747884805df"
 version = "1.3.1"
-
-[[deps.CertifiedPseudospectra]]
-deps = ["BallArithmetic", "LinearAlgebra", "Random", "SparseArrays"]
-path = ".."
-uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
-version = "0.1.0"
 
 [[deps.Rmath]]
 deps = ["Random", "Rmath_jll"]
