@@ -395,4 +395,35 @@ function CertifScripts.run_certification(
     return CertifScripts.run_certification(BallArithmetic.BallMatrix(A), circle, worker_ids; kwargs...)
 end
 
+
+# ------------------------------------------------------------------------------------------------
+# The samples of check_circle on the workers: the pencil of a SplitCertificate is stored once per
+# worker under a key, and each sample is one call of the same bound as sigma11_lo.
+# ------------------------------------------------------------------------------------------------
+
+const _PENCILS = Dict{UInt64, Any}()
+
+function _store_pencil(key::UInt64, G, M, α, prec::Int)
+    _PENCILS[key] = (; G, M, α, prec)
+    return nothing
+end
+
+function _sigma11_stored(key::UInt64, z)
+    p = _PENCILS[key]
+    return setprecision(BigFloat, p.prec) do
+        CertifiedPseudospectra._sigma11_lo(p.G, p.M, p.α, z)
+    end
+end
+
+function CertifiedPseudospectra.distributed_sigma11(pool::Distributed.WorkerPool,
+        sc::CertifiedPseudospectra.SplitCertificate)
+    key = hash((objectid(sc), time_ns()))
+    prec = precision(BigFloat)
+    Distributed.@sync for pid in collect(pool.workers)
+        Distributed.@async Distributed.remotecall_wait(_store_pencil, pid, key, sc.G, sc.M, sc.α,
+            prec)
+    end
+    return zs -> Distributed.pmap(z -> _sigma11_stored(key, z), pool, collect(zs))
+end
+
 end

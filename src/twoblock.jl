@@ -7,6 +7,13 @@
 # A function that cannot certify returns `ok = false` and a zero bound; it never returns a
 # positive number without its hypothesis checked.
 
+
+# Scalar certificates are Float64. An input that is a bound of another precision (a BigFloat
+# σ_min, say) is converted in the direction that keeps it a bound: upper bounds up, lower bounds
+# down. Float64 inputs are returned unchanged.
+_hi(x::Real) = Float64(x, RoundUp)
+_lo(x::Real) = Float64(x, RoundDown)
+
 """
     assembly_floor(σ11, σ22, γ1, γ2) -> (floor, ok)
 
@@ -18,7 +25,7 @@ The right-hand side increases in σ11, σ22 and decreases in γ1, γ2, so evalua
 bounds gives a lower bound on its value at the true quantities.
 """
 function assembly_floor(s11::Real, s22::Real, g1::Real, g2::Real)
-    s11, s22, g1, g2 = Float64(s11), Float64(s22), Float64(g1), Float64(g2)
+    s11, s22, g1, g2 = _lo(s11), _lo(s22), _hi(g1), _hi(g2)
     (s11 > 0 && s22 > 0 && g1 >= 0 && g2 >= 0) || return (0.0, false)
     num = sub_down(mul_down(s11, s22), mul_up(g1, g2))
     (num > 0 && isfinite(num)) || return (0.0, false)
@@ -35,7 +42,7 @@ Proposition prop:blockdom, eq:blockdom: if `γ1 < σ11` and `γ2 < σ22`, then
 [`assembly_floor`](@ref); the right-hand side increases in σ11, σ22.
 """
 function blockdom_floor(s11::Real, s22::Real, g1::Real, g2::Real)
-    s11, s22, g1, g2 = Float64(s11), Float64(s22), Float64(g1), Float64(g2)
+    s11, s22, g1, g2 = _lo(s11), _lo(s22), _hi(g1), _hi(g2)
     (s11 > 0 && s22 > 0) || return (0.0, false)
     τ = max(div_up(g1, s11), div_up(g2, s22))
     τ < 1 || return (0.0, false)
@@ -50,7 +57,7 @@ eq:farshort: `σ22(z) ≥ |z| − ḡ` when `ḡ ≥ ‖G22‖` and `|z| > ḡ`;
 or `0.0` when `|z| ≤ ḡ` cannot be excluded.
 """
 function farshort_lo(z::Number, gbar::Real)
-    v = sub_down(abs_down(z), Float64(gbar))
+    v = sub_down(abs_down(z), _hi(gbar))
     return v > 0 ? v : 0.0
 end
 
@@ -63,9 +70,9 @@ Proposition prop:complete, eq:incl: if `R > ḡ ≥ ‖G22‖` and `ε(R − ḡ
 `s` is used throughout.
 """
 function inclusion_delta(ε::Real, R::Real, gbar::Real, g1::Real, g2::Real)
-    s = sub_down(Float64(R), Float64(gbar))
+    s = sub_down(_lo(R), _hi(gbar))
     s > 0 || return (0.0, false)
-    return assembly_floor(Float64(ε), s, g1, g2)    # same expression with σ11 → ε, σ22 → s
+    return assembly_floor(_lo(ε), s, g1, g2)    # same expression with σ11 → ε, σ22 → s
 end
 
 # ------------------------------------------------------------------------------------------------
@@ -81,8 +88,8 @@ point of the circle (not only at the samples); `floor` is then a certified lower
 `D ∪ Γ ⊆ {|z| > ḡ}` of prop:count for the component `D` named by `region`.
 """
 struct CircleCheck
-    center::ComplexF64
-    radius::Float64
+    center::Number          # ComplexF64, or Complex{BigFloat} for a centre given in BigFloat
+    radius::Real
     ok::Bool
     region_ok::Bool
     region::Symbol          # :interior (the open disc) or :exterior ({|z − c| > r}, c = 0)
@@ -94,8 +101,30 @@ struct CircleCheck
 end
 
 """
+    CircleTrace()
+
+The whole cover of one [`check_circle`](@ref), filled in when passed as its keyword `trace`
+(`CircleCheck` keeps only the minima). `center` and `radius` are the circle's; each entry of
+`samples` is `(θ, σ11, σ22)` for one point evaluated, `z = center + radius·cis(θ)` in the precision
+of the circle, with `σ11` the certified lower bound returned by the evaluator and `σ22` that of
+`σ22lo` (or eq:farshort), both rounded down to Float64; each entry of `arcs` is
+`(θa, θb, depth, l11, l22, floor, ok)` for one arc tested, with `l11`, `l22` the arc-wise lower bounds
+`min(endpoints) − h` and `(floor, ok)` the hypothesis test on them (thm:assembly by default). On a
+circle that passes, the accepted arcs cover it and their least `floor` is `CircleCheck.floor`.
+Samples are listed in the order of the rounds, arcs in the order tested.
+"""
+mutable struct CircleTrace
+    center::Number
+    radius::Real
+    samples::Vector{Tuple{Float64, Float64, Float64}}
+    arcs::Vector{Tuple{Float64, Float64, Int, Float64, Float64, Float64, Bool}}
+end
+CircleTrace() = CircleTrace(0.0, 0.0, Tuple{Float64, Float64, Float64}[],
+    Tuple{Float64, Float64, Int, Float64, Float64, Float64, Bool}[])
+
+"""
     check_circle(σ11lo, ḡ, γ1, γ2, c, r; region, nθ = 64, maxdepth = 6, σ22lo = nothing,
-                 arcs = nothing)
+                 arcs = nothing, evaluate = nothing, trace = nothing)
 
 Certify the hypothesis of prop:count on the circle `Γ = {|z − c| = r}` (or on the sub-arcs
 `arcs`, a list of angle intervals `(θa, θb)`). `σ11lo(z)` must return a certified lower bound on
@@ -110,13 +139,30 @@ tested with these arc-wise lower bounds; an arc that fails is bisected, up to `m
 
 `region = :interior` also checks `D ∪ Γ ⊆ {|z| > ḡ}` for the open disc `D`, i.e. `|c| − r > ḡ`;
 `region = :exterior` (only for `c = 0`) checks it for `D = {|z| > r}`, i.e. `r > ḡ`.
+
+The samples are evaluated in rounds: the initial ones, then, round after round, the midpoints of
+every arc that failed in the round before. `evaluate(zs)` returns the lower bounds `σ11lo` at the
+points `zs` of one round; by default it runs `σ11lo` on the threads, and
+[`distributed_sigma11`](@ref) gives one that runs on the workers of a `Distributed` pool. On a
+circle that passes, the points evaluated, the floor and the minima do not depend on the order.
+`trace`, a [`CircleTrace`](@ref), receives every sample and every arc tested.
 """
+# A circle given in Float64 stays Float64; a centre or radius given in BigFloat makes the whole
+# circle BigFloat (centre, radius and sample points), so that a disc around an eigenvalue of size
+# 1e-21 can be centred to more than sixteen digits. The bounds σ11, σ22, γ, ḡ stay Float64.
+function _circle_args(c::Number, r::Real)
+    big = c isa Union{BigFloat, Complex{BigFloat}} || r isa BigFloat
+    big ? (Complex{BigFloat}(c), BigFloat(r)) : (ComplexF64(c), Float64(r))
+end
+
 function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real;
         region::Symbol = :interior, nθ::Int = 64, maxdepth::Int = 6, σ22lo = nothing,
-        arcs = nothing)
-    c = ComplexF64(c)
-    r = Float64(r)
-    gbar = Float64(gbar)
+        arcs = nothing, evaluate = nothing, trace::Union{Nothing, CircleTrace} = nothing)
+    c, r = _circle_args(c, r)
+    if trace !== nothing
+        trace.center, trace.radius = c, r
+    end
+    gbar = _hi(gbar)
     region_ok = if region === :interior
         sub_down(abs_down(c), r) > gbar
     elseif region === :exterior
@@ -126,23 +172,41 @@ function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real
     end
     arcs0 = arcs === nothing ? [(0.0, 2π)] : arcs
     ok, floor, nev, m11, m22, reason = _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c, r, arcs0; nθ,
-        maxdepth)
+        maxdepth, evaluate, trace)
     return CircleCheck(c, r, ok, region_ok, region, ok ? floor : 0.0, nev, m11, m22, reason)
 end
 
 # `pass(l11, l22) -> (floor, ok)` is the hypothesis tested with the arc-wise lower bounds; by
 # default that of thm:assembly. `_transfer_circle` (splitting.jl) tests σ11 > η alone.
-function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::ComplexF64, r::Float64, arcs0; nθ, maxdepth,
-        pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2))
-    u = unit_roundoff(Float64)
+function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; nθ, maxdepth,
+        pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2),
+        evaluate = nothing, trace = nothing) where {T <: Union{Float64, BigFloat}}
+    u = unit_roundoff(T)
     δ = mul_up(8u, add_up(abs_up(c), r))
-    s22(z) = σ22lo === nothing ? sub_down(abs_down(z), gbar) : Float64(σ22lo(z))
+    s22(z) = σ22lo === nothing ? _lo(sub_down(abs_down(z), T(gbar))) : _lo(σ22lo(z))
+    point(θ) = c + r * cis(T(θ))
+    # one round of samples: σ11lo is an SVD of the compression, the cost of the whole check in
+    # BigFloat; the points of a round are independent
+    function threaded(zs)
+        out = Vector{Float64}(undef, length(zs))
+        Threads.@threads for i in eachindex(zs)
+            out[i] = _lo(σ11lo(zs[i]))
+        end
+        return out
+    end
+    evalmany = evaluate === nothing ? threaded : (zs -> Float64[_lo(v) for v in evaluate(zs)])
     nev = 0
     vals = Dict{Float64, Tuple{Float64, Float64}}()
-    ev(θ) = get!(vals, θ) do
-        nev += 1
-        z = c + r * cis(θ)
-        (Float64(σ11lo(z)), s22(z))
+    function sample!(θs)
+        new = unique!(sort!([θ for θ in θs if !haskey(vals, θ)]))
+        isempty(new) && return
+        zs = point.(new)
+        v11 = evalmany(zs)
+        for i in eachindex(new)
+            vals[new[i]] = (v11[i], s22(zs[i]))
+            trace === nothing || push!(trace.samples, (new[i], vals[new[i]]...))
+        end
+        nev += length(new)
     end
     arcs = Tuple{Float64, Float64, Int}[]
     step = 2π / nθ
@@ -158,53 +222,55 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::ComplexF64, r::Float64, ar
     floor = Inf
     m11 = Inf
     m22 = Inf
+    sample!(vcat([a[1] for a in arcs], [a[2] for a in arcs]))
     # Every initial sample first, with no Lipschitz margin: if the hypothesis fails at one of them no
     # refinement can pass, and finding that before any bisection saves the refinement elsewhere.
     for (θa, _, _) in arcs
-        a = ev(θa)
+        a = vals[θa]
         _, oka = pass(a[1], a[2])
         if !oka
             return false, 0.0, nev, a[1], a[2], :point_fails
         end
     end
     while !isempty(arcs)
-        θa, θb, d = pop!(arcs)
-        a = ev(θa)
-        b = ev(θb)
-        h = add_up(mul_up(r, div_up(sub_up(θb, θa), 2.0)), δ)
-        l11 = sub_down(min(a[1], b[1]), h)
-        l22 = sub_down(min(a[2], b[2]), h)
-        f, fok = pass(l11, l22)
-        if fok
-            # only the accepted arcs enter the minima: they cover Γ, and a bisected arc's own
-            # (coarser) values would only make σ11, σ22 and the floor look worse than certified
-            floor = min(floor, f)
-            m11 = min(m11, l11)
-            m22 = min(m22, l22)
-        else
-            # Before bisecting, the endpoints themselves with no Lipschitz margin: if the hypothesis
-            # fails at a sample, no refinement can pass and the failure is the operator's, not the
-            # budget's. Otherwise the arc is bisected, unless the depth cap or the floating-point
-            # resolution of the angle stops it, which is reported as such.
-            _, oka = pass(a[1], a[2])
-            _, okb = pass(b[1], b[2])
-            θm = (θa + θb) / 2
-            stop = !(oka && okb) ? :point_fails :
-                   d >= maxdepth ? :maxdepth :
-                   (θm == θa || θm == θb) ? :not_refinable : :none
-            if stop === :none
-                push!(arcs, (θa, θm, d + 1))
-                push!(arcs, (θm, θb, d + 1))
-            else
-                ok = false
-                reason = stop
+        next = Tuple{Float64, Float64, Int}[]
+        for (θa, θb, d) in arcs
+            a = vals[θa]
+            b = vals[θb]
+            h = _hi(add_up(mul_up(r, T(div_up(sub_up(θb, θa), 2.0))), δ))
+            l11 = sub_down(min(a[1], b[1]), h)
+            l22 = sub_down(min(a[2], b[2]), h)
+            f, fok = pass(l11, l22)
+            trace === nothing || push!(trace.arcs, (θa, θb, d, l11, l22, Float64(f), fok))
+            if fok
+                # only the accepted arcs enter the minima: they cover Γ, and a bisected arc's own
+                # (coarser) values would only make σ11, σ22 and the floor look worse than certified
+                floor = min(floor, f)
                 m11 = min(m11, l11)
                 m22 = min(m22, l22)
-                break
+            else
+                # Before bisecting, the endpoints themselves with no Lipschitz margin: if the
+                # hypothesis fails at a sample, no refinement can pass and the failure is the
+                # operator's, not the budget's. Otherwise the arc is bisected, unless the depth cap
+                # or the floating-point resolution of the angle stops it, which is reported as such.
+                _, oka = pass(a[1], a[2])
+                _, okb = pass(b[1], b[2])
+                θm = (θa + θb) / 2
+                stop = !(oka && okb) ? :point_fails :
+                       d >= maxdepth ? :maxdepth :
+                       (θm == θa || θm == θb) ? :not_refinable : :none
+                if stop === :none
+                    push!(next, (θa, θm, d + 1))
+                    push!(next, (θm, θb, d + 1))
+                else
+                    return false, 0.0, nev, min(m11, l11), min(m22, l22), stop
+                end
             end
         end
+        arcs = next
+        sample!([a[2] for a in arcs])        # the midpoints: the other endpoints are known
     end
-    return ok, (ok ? floor : 0.0), nev, m11, m22, reason
+    return ok, floor, nev, m11, m22, reason
 end
 
 """
@@ -300,12 +366,12 @@ the length of the circle being `2πr`. The proof is the resolvent identity
 `e = β_Λ`.
 """
 function projector_bound(floorΓ::Real, floor0::Real, r::Real, e::Real)
-    floorΓ = Float64(floorΓ)
-    floor0 = Float64(floor0)
+    floorΓ = _lo(floorΓ)
+    floor0 = _lo(floor0)
     (floorΓ > 0 && floor0 > 0) || return (Inf, Inf, Inf, false)
     M = div_up(1.0, floorΓ)
     M0 = div_up(1.0, floor0)
-    return (mul_up(mul_up(Float64(r), mul_up(M, M0)), Float64(e)), M, M0, true)
+    return (mul_up(mul_up(_hi(r), mul_up(M, M0)), _hi(e)), M, M0, true)
 end
 
 # ------------------------------------------------------------------------------------------------
@@ -343,7 +409,7 @@ Endpoints are rounded outward (r⁺ increases in hi, ḡ, γ̄; r₂ increases i
 γ̄; r₁ decreases in lo and increases in ḡ, γ̄).
 """
 function selfadj_enclosure(θ::Vector{EigInterval}, gbar::Real, γbar::Real)
-    gbar, γbar = Float64(gbar), Float64(γbar)
+    gbar, γbar = _hi(gbar), _hi(γbar)
     g2 = mul_up(γbar, γbar)
     absdiffu(a, b) = a >= b ? sub_up(a, b) : sub_up(b, a)
     out = NamedTuple[]
@@ -389,9 +455,9 @@ function selfadj_count(θ::Vector{EigInterval}, gbar::Real, γbar::Real, x1::Rea
         θn = [EigInterval(-J.hi, -J.lo, J.count) for J in θ]
         return selfadj_count(θn, gbar, γbar, -x2, -x1)
     end
-    s = sub_down(x1, Float64(gbar))
+    s = sub_down(x1, _hi(gbar))
     s > 0 || return (0, false)
-    thr = div_up(mul_up(Float64(γbar), Float64(γbar)), s)
+    thr = div_up(mul_up(_hi(γbar), _hi(γbar)), s)
     cnt = 0
     for J in θ
         for x in (x1, x2)
@@ -416,7 +482,7 @@ gives `λ_i ∈ [lo − γ̄, hi + γ̄]` for that interval. Returns `top` and `
 `(i, lo, hi)` and the bounds `λ_{j₊+1} ≤ top_rest`, `λ_{n−j₋} ≥ bottom_rest`, or `ok = false`.
 """
 function weyl_pairing(θ::Vector{EigInterval}, gbar::Real, γbar::Real, n::Integer)
-    gbar, γbar = Float64(gbar), Float64(γbar)
+    gbar, γbar = _hi(gbar), _hi(γbar)
     any(J -> J.lo <= gbar < J.hi || J.lo < -gbar <= J.hi, θ) &&
         return (; ok = false, top = [], bottom = [], jplus = 0, jminus = 0,
             top_rest = Inf, bottom_rest = -Inf)

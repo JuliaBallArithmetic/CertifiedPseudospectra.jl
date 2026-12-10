@@ -10,14 +10,17 @@ _mv(f, x, T) = Vector{T}(f(Vector{T}(x)))
     arnoldi(Amul, n, L; v0, T) -> (V, H)
 
 `L` steps of Arnoldi with full reorthogonalisation (twice), `A V[:, 1:L] ≈ V H`, `V` of size
-n×(L+1) and `H` (L+1)×L; stops early at a breakdown.
+n×(L+1) and `H` (L+1)×L, all of element type `T` (`BigFloat` included); stops early at a breakdown,
+`|H[j+1, j]| ≤ breaktol ‖H‖`, with `breaktol` scaled to the unit roundoff of `real(T)` (`1e-14` in
+Float64).
 """
 function arnoldi(Amul, n::Integer, L::Integer; T = ComplexF64,
-        v0 = nothing, rng = Random.MersenneTwister(1))
+        v0 = nothing, rng = Random.MersenneTwister(1),
+        breaktol::Real = 1e-14 * (eps(real(T)) / eps(Float64)))
     L = min(L, n)
     V = zeros(T, n, L + 1)
     H = zeros(T, L + 1, L)
-    v = v0 === nothing ? (T <: Complex ? randn(rng, ComplexF64, n) : randn(rng, n)) : Vector{T}(v0)
+    v = Vector{T}(v0 === nothing ? (T <: Complex ? randn(rng, ComplexF64, n) : randn(rng, n)) : v0)
     V[:, 1] = v / norm(v)
     Lact = L
     for j in 1:L
@@ -28,7 +31,7 @@ function arnoldi(Amul, n::Integer, L::Integer; T = ComplexF64,
             H[1:j, j] .+= h
         end
         H[j + 1, j] = norm(w)
-        if abs(H[j + 1, j]) <= 1e-14 * max(norm(H[1:(j + 1), 1:j]), eps())
+        if abs(H[j + 1, j]) <= breaktol * max(norm(H[1:(j + 1), 1:j]), eps(real(T)))
             Lact = j
             break
         end
@@ -62,18 +65,23 @@ end
 `L` steps of Golub–Kahan–Lanczos bidiagonalisation with full reorthogonalisation (twice), and the
 Ritz singular triplets of the bidiagonal: right vectors `Vr`, left vectors `Ul` (columns ordered
 by decreasing Ritz singular value `σ`). "A Lanczos on A*A and on AA* at two matvecs per step"
-(sec:frame).
+(sec:frame). The vectors and the bidiagonal are kept in `T` (`BigFloat` included), and the
+recurrence stops when a bidiagonal entry falls below `breaktol` times the largest, `breaktol` scaled
+to the unit roundoff of `real(T)` (`1e-13` in Float64), so that in BigFloat the singular directions
+far below the Float64 roundoff are reached.
 """
 function gkl(Amul, Aadj, n::Integer, L::Integer; T = ComplexF64,
-        rng = Random.MersenneTwister(3))
+        rng = Random.MersenneTwister(3),
+        breaktol::Real = 1e-13 * (eps(real(T)) / eps(Float64)))
     L = min(L, n)
+    RT = real(T)
     V = zeros(T, n, L + 1)
     U = zeros(T, n, L)
-    α = zeros(L)
-    β = zeros(L)
-    v = T <: Complex ? randn(rng, ComplexF64, n) : randn(rng, n)
+    α = zeros(RT, L)
+    β = zeros(RT, L)
+    v = Vector{T}(T <: Complex ? randn(rng, ComplexF64, n) : randn(rng, n))   # normalised in T
     V[:, 1] = v / norm(v)
-    big = 0.0
+    big = zero(RT)
     Lact = L
     for j in 1:L
         u = _mv(Amul, V[:, j], T)
@@ -83,7 +91,7 @@ function gkl(Amul, Aadj, n::Integer, L::Integer; T = ComplexF64,
         end
         α[j] = norm(u)
         big = max(big, α[j])
-        if α[j] <= 1e-13 * big
+        if α[j] <= breaktol * big
             Lact = j - 1
             break
         end
@@ -95,13 +103,13 @@ function gkl(Amul, Aadj, n::Integer, L::Integer; T = ComplexF64,
             w .-= Vj * (Vj' * w)
         end
         β[j] = norm(w)
-        if β[j] <= 1e-13 * big || j == L
+        if β[j] <= breaktol * big || j == L
             Lact = j
             break
         end
         V[:, j + 1] = w / β[j]
     end
-    Lact == 0 && return zeros(T, n, 0), zeros(T, n, 0), Float64[]
+    Lact == 0 && return zeros(T, n, 0), zeros(T, n, 0), RT[]
     Bd = Bidiagonal(α[1:Lact], β[1:(Lact - 1)], :U)
     F = svd(Matrix(Bd))
     return V[:, 1:Lact] * F.V, U[:, 1:Lact] * F.U, F.S
@@ -169,15 +177,17 @@ Remark rem:lanczos, for Hermitian A: `L` Lanczos steps (full reorthogonalisation
 pairs `(θ_i, s_i)` of `T_L`, residuals `r_i = β_L |(s_i)_L|`, and `Q = Q_L S_C` for the Ritz
 vectors with `r_i ≤ tol · max|θ|`, largest `|θ|` first, at most `kmax`. `Q` is not
 re-orthonormalised: its defect α is certified downstream, and γ̄ is taken from the Gram bound on
-the frame actually computed, not from the `r_i`.
+the frame actually computed, not from the `r_i`. The recurrence is kept in `T` (`BigFloat`
+included), with the breakdown test `β_j ≤ breaktol max|α|` scaled to the unit roundoff of `real(T)`.
 """
 function lanczos_frame(Amul, n::Integer, L::Integer; tol::Real = 1e-10, kmax::Integer = L,
-        T = Float64, rng = Random.MersenneTwister(4))
+        T = Float64, rng = Random.MersenneTwister(4),
+        breaktol::Real = 1e-14 * (eps(real(T)) / eps(Float64)))
     L = min(L, n - 1)
     Qk = zeros(T, n, L + 1)
-    a = zeros(L)
-    bb = zeros(L)
-    q = T <: Complex ? randn(rng, ComplexF64, n) : randn(rng, n)
+    a = zeros(real(T), L)
+    bb = zeros(real(T), L)
+    q = Vector{T}(T <: Complex ? randn(rng, ComplexF64, n) : randn(rng, n))
     Qk[:, 1] = q / norm(q)
     Lact = L
     for j in 1:L
@@ -190,7 +200,7 @@ function lanczos_frame(Amul, n::Integer, L::Integer; tol::Real = 1e-10, kmax::In
             w .-= Qj * (Qj' * w)
         end
         bb[j] = norm(w)
-        if bb[j] <= 1e-14 * maximum(abs, a[1:j])
+        if bb[j] <= breaktol * maximum(abs, a[1:j])
             Lact = j
             break
         end
@@ -205,4 +215,64 @@ function lanczos_frame(Amul, n::Integer, L::Integer; tol::Real = 1e-10, kmax::In
     C = conv[1:min(kmax, length(conv))]
     Q = Qk[:, 1:Lact] * E.vectors[:, C]
     return Q, (; L = Lact, k = length(C), theta = θ[C], resid = r[C], betaL = bb[Lact])
+end
+
+"""
+    depth_search(trial; k0, kmax) -> (ks, result, history)
+
+The search for `k_s` of sec:depth. `trial(ks)` builds the frame of Definition def:Q with `ks`
+singular vectors per side, certifies it, and returns a NamedTuple with at least the fields
+`g_ok` (the certified `ḡ` is below `R`) and `cover_ok` (the cover of rem:cover completes on
+`|z| = R`). The search tries `ks = 0`, then `ks = k0` (`k0 = #{σ_i(A) ≥ R}`, taken as 1 if 0),
+and doubles until `g_ok`, bisecting back between the last `ks` that failed and the first that
+passed; from there it doubles until `cover_ok`, bisecting back in the same way. The doubling is
+clamped at `kmax`, and if `ks = kmax` fails the search returns `ks = -1` (rem:limits: declare
+rather than diverge). Each `ks` is tried at most once; `history` lists `(ks, result)` in the order
+tried. The doubling and the bisection are those of `bench/effective_frame.jl`, which tests one
+condition, where this tests `ḡ < R` and then the cover, as sec:depth states.
+
+Nothing makes the outcome monotone in `ks`: the `ks` returned is one at which the search went from
+failing to passing, a smaller one may pass, and what is certified is the hypothesis on the frame
+returned, not its minimality.
+"""
+function depth_search(trial; k0::Integer, kmax::Integer)
+    seen = Dict{Int, Any}()
+    history = Tuple{Int, Any}[]
+    function run(ks)
+        haskey(seen, ks) && return seen[ks]
+        r = trial(ks)
+        seen[ks] = r
+        push!(history, (ks, r))
+        return r
+    end
+    # doubling from `lo` (known to fail) and `start`, then bisection between the last failure and
+    # the first success; returns the first success or -1 past kmax
+    function climb(pass, lo, start)
+        hi = min(start, kmax)
+        while !pass(run(hi))
+            hi >= kmax && return -1
+            lo = hi
+            hi = min(2hi, kmax)
+        end
+        while hi - lo > 1
+            mid = (lo + hi) ÷ 2
+            pass(run(mid)) ? (hi = mid) : (lo = mid)
+        end
+        return hi
+    end
+    g = r -> r.g_ok
+    c = r -> r.g_ok && r.cover_ok
+    if g(run(0))
+        kg = 0
+    else
+        kg = climb(g, 0, max(k0, 1))
+        kg < 0 && return -1, nothing, history
+    end
+    if c(run(kg))
+        kc = kg
+    else
+        kc = climb(c, kg, 2max(kg, 1))
+        kc < 0 && return -1, nothing, history
+    end
+    return kc, seen[kc], history
 end

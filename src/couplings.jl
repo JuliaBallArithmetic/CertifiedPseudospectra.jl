@@ -85,15 +85,28 @@ function frame_data(op::LinOp, Q::AbstractMatrix; coupling::Symbol = :gram)
     n, k = size(Q)
     n == op.n || error("frame has $n rows, operator has size $(op.n)")
     all(isfinite, Q) || error("frame has non-finite entries")
+    if op.stored isa BallMatrix
+        # the frame is carried in the precision of the stored ball matrix
+        TA = eltype(mid(op.stored))
+        R = real(TA)
+        Q = (eltype(Q) <: Complex || TA <: Complex) ? Matrix{Complex{R}}(Q) : Matrix{R}(Q)
+    end
     α, Mq = frame_alpha(Q)
+    α = _hi(α)
     α < 1 || error("the frame is not certified to have full rank: α = $α ≥ 1")
-    qF = upper_bound_frobenius(BallMatrix(Matrix(Q)))
+    qF = _hi(upper_bound_frobenius(BallMatrix(Matrix(Q))))
     Qb = BallMatrix(Matrix(Q))
     Qh = BallMatrix(Matrix(Q'))
     if op.stored !== nothing
         A = op.stored
-        X = _materialise(A) * Qb
-        Xt = _materialise(adjoint(A)) * Qb
+        if A isa BallMatrix
+            # a ball matrix of any precision (the frame was converted to it above)
+            X = A * Qb
+            Xt = BallMatrix(Matrix(adjoint(mid(A))), Matrix(transpose(rad(A)))) * Qb
+        else
+            X = _materialise(A) * Qb
+            Xt = _materialise(adjoint(A)) * Qb
+        end
         rho = (0.0, 0.0)
         e0, e1 = 0.0, 0.0
     else
@@ -108,9 +121,9 @@ function frame_data(op::LinOp, Q::AbstractMatrix; coupling::Symbol = :gram)
     Gt = Qh * X
     C = X - Qb * Gt                              # (I − QQ*) A Q
     D = Xt - Qb * (Qh * Xt)                      # (I − QQ*) A* Q
-    γ2 = (add_up(_tall_norm_up(C, coupling), e0), e1)
-    γ1 = (add_up(_tall_norm_up(D, coupling), e0), e1)
-    s = (add_up(upper_bound_L2_opnorm(Gt; svd = true), rho[1]), rho[2])
+    γ2 = (add_up(_hi(_tall_norm_up(C, coupling)), e0), e1)
+    γ1 = (add_up(_hi(_tall_norm_up(D, coupling)), e0), e1)
+    s = (add_up(_hi(upper_bound_L2_opnorm(Gt; svd = true)), rho[1]), rho[2])
     return FrameData(n, k, α, Gt, Mq, rho, s, γ1, γ2, qF, op.stored !== nothing, coupling,
         time() - t0)
 end
@@ -149,5 +162,5 @@ function compression_ball(fd::FrameData, a::Real)
     ρ = aff(fd.rhoG, a)
     ρ == 0 && return fd.Gt
     R = rad(fd.Gt)
-    return BallMatrix(Matrix(mid(fd.Gt)), [add_up(Float64(x), ρ) for x in R])
+    return BallMatrix(Matrix(mid(fd.Gt)), [add_up(x, convert(typeof(x), ρ)) for x in R])
 end
