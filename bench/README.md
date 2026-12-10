@@ -19,6 +19,7 @@ paper's), named
 | `bz/exp5_bz.jl` | 5 | the certificate and the isolation discs on the Belousov-Zhabotinsky operator, applied as two maps |
 | `bz/paper_map_bz.jl`, `draw_bz_map.jl` | 5 | the certified floor on a grid for experiment 5, computed and drawn |
 | `bz/build_timing.jl` | 5 | assembles and caches the Ulam matrices |
+| `paper_tables.jl` | 1-5 | the numbers of the paper's tables, from the CSV files above, by the definitions in the captions |
 
 `pseudospectra_ops.jl` is the catalogue of operators, `matrices.jl` the gallery used by the tests,
 `bz/bzcommon.jl` the BZ operator and its rounding constant. `REPLAY=1` makes
