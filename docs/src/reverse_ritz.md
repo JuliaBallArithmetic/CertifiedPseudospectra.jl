@@ -23,6 +23,7 @@ farshort_lo
 inclusion_delta
 CircleCheck
 check_circle
+CircleTrace
 union_boundary_arcs
 projector_bound
 EigInterval
@@ -69,15 +70,18 @@ eigendirections
 rrqr_frame
 two_sided_frame
 lanczos_frame
+depth_search
 ```
 
 ## The certified splitting and the entry points (§5)
 
 ```@docs
 SplitCertificate
+SchurCount
 certify_split
 sigma11_lo
 sigma22_lo
+distributed_sigma11
 resolvent_floor
 pseudospectrum_outside
 count_disc
