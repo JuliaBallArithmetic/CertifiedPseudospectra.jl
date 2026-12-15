@@ -132,8 +132,10 @@ Certify the hypothesis of prop:count on the circle `Γ = {|z − c| = r}` (or on
 given. The true σ11 and σ22 are 1-Lipschitz in `z` (a smallest singular value, and the reciprocal
 of a resolvent norm, move by at most `|Δz|`), which is what makes a finite sample a cover: the
 circle is cut into `nθ` arcs; every point of an arc between two samples is within `h = r·Δθ/2`
-(arc length) of the nearer sample, plus `δ = 8u(|c| + r)`, a bound on the distance between a
-computed sample point and the exact point of the circle at that angle. Hence on the arc
+(arc length) of the nearer exact point of the circle at a sample angle, and that point is within
+`d(θ)` of the sample evaluated, [`_sample_offset`](@ref), the exact point being enclosed in interval
+arithmetic. An arc ending at the angle `Float64(2π)`, which falls short of `2π`, also carries the
+arc length `r·(2π − Float64(2π))` that closes it onto the angle `0`. Hence on the arc
 `σ11 ≥ min(σ11lo(z_a), σ11lo(z_b)) − h` and likewise for σ22, and thm:assembly's hypothesis is
 tested with these arc-wise lower bounds; an arc that fails is bisected, up to `maxdepth` times.
 
@@ -176,13 +178,35 @@ function check_circle(σ11lo, gbar::Real, g1::Real, g2::Real, c::Number, r::Real
     return CircleCheck(c, r, ok, region_ok, region, ok ? floor : 0.0, nev, m11, m22, reason)
 end
 
+"""
+    _sample_offset(c, r, θ, z) -> d
+
+An upper bound `d ≥ |z − (c + r e^{iθ})|` on the distance between the point `z` evaluated for the
+angle `θ` and the exact point of the circle `|w − c| = r` at that angle. The centre `c`, the radius
+`r` and the angle `θ` are floating-point numbers, so the exact point is `c + r(cos θ + i sin θ)`; it
+is enclosed by the interval `cos` and `sin` of IntervalArithmetic.jl, and `d` is the largest
+distance from `z` to that box, every operation rounded outward.
+"""
+function _sample_offset(c::Complex{T}, r::T, θ::Float64, z::Complex{T}) where {T}
+    Iθ = IA.interval(T, θ)
+    Ir = IA.interval(T, r)
+    re = IA.interval(T, real(c)) + Ir * cos(Iθ)
+    im_ = IA.interval(T, imag(c)) + Ir * sin(Iθ)
+    dx = abs(IA.interval(T, real(z)) - re)
+    dy = abs(IA.interval(T, imag(z)) - im_)
+    return IA.sup(sqrt(dx^2 + dy^2))
+end
+
+# An upper bound on 2π − Float64(2π) > 0, the angle by which the last arc of a circle falls short.
+_twopi_gap() = sub_up(IA.sup(IA.interval(Float64, 2) * IA.interval(Float64, π)), Float64(2π))
+
 # `pass(l11, l22) -> (floor, ok)` is the hypothesis tested with the arc-wise lower bounds; by
 # default that of thm:assembly. `_transfer_circle` (splitting.jl) tests σ11 > η alone.
 function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; nθ, maxdepth,
         pass = (l11, l22) -> assembly_floor(l11, l22, g1, g2),
         evaluate = nothing, trace = nothing) where {T <: Union{Float64, BigFloat}}
-    u = unit_roundoff(T)
-    δ = mul_up(8u, add_up(abs_up(c), r))
+    θend = Float64(2π)
+    rgap = mul_up(r, T(_twopi_gap()))
     s22(z) = σ22lo === nothing ? _lo(sub_down(abs_down(z), T(gbar))) : _lo(σ22lo(z))
     point(θ) = c + r * cis(T(θ))
     # one round of samples: σ11lo is an SVD of the compression, the cost of the whole check in
@@ -197,6 +221,7 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
     evalmany = evaluate === nothing ? threaded : (zs -> Float64[_lo(v) for v in evaluate(zs)])
     nev = 0
     vals = Dict{Float64, Tuple{Float64, Float64}}()
+    offs = Dict{Float64, T}()
     function sample!(θs)
         new = unique!(sort!([θ for θ in θs if !haskey(vals, θ)]))
         isempty(new) && return
@@ -204,6 +229,7 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
         v11 = evalmany(zs)
         for i in eachindex(new)
             vals[new[i]] = (v11[i], s22(zs[i]))
+            offs[new[i]] = _sample_offset(c, r, new[i], zs[i])
             trace === nothing || push!(trace.samples, (new[i], vals[new[i]]...))
         end
         nev += length(new)
@@ -237,7 +263,9 @@ function _check_arcs(σ11lo, σ22lo, gbar, g1, g2, c::Complex{T}, r::T, arcs0; n
         for (θa, θb, d) in arcs
             a = vals[θa]
             b = vals[θb]
-            h = _hi(add_up(mul_up(r, T(div_up(sub_up(θb, θa), 2.0))), δ))
+            h = add_up(mul_up(r, T(div_up(sub_up(θb, θa), 2.0))), max(offs[θa], offs[θb]))
+            θb == θend && (h = add_up(h, rgap))
+            h = _hi(h)
             l11 = sub_down(min(a[1], b[1]), h)
             l22 = sub_down(min(a[2], b[2]), h)
             f, fok = pass(l11, l22)

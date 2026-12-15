@@ -29,6 +29,7 @@ using LinearAlgebra
 using SparseArrays
 using Random
 using BallArithmetic
+import IntervalArithmetic as IA
 
 include("twoblock.jl")
 include("operator.jl")
