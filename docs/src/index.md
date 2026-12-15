@@ -72,7 +72,7 @@ resolvent_floor(sc, 0.7).floor             # thm:assembly: σ_min(A − 0.7I) �
 ext = certify_exterior(sc, R)              # prop:count, cor:agree
 ext.count                                  # 2 eigenvalues of modulus > R, ext.ok == true
 certify_gap(sc, 0.75).certified            # cor:gap: one eigenvalue outside |z| = 0.75
-certify_projector(sc, 0, R; region = :exterior).bound   # prop:projector: ‖P − P₀‖ ≤ 17.07...
+certify_projector(sc, 1.0, 0.2).bound   # prop:projector on |z − 1| = 0.2: ‖Π_A − Π_G‖ ≤ 0.930...
 ```
 
 Each routine returns its bound together with a flag (`ok`, `certified`), and the bound holds only

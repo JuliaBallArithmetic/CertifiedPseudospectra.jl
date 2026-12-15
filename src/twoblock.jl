@@ -358,12 +358,12 @@ the contour on the right-hand side of eq:assembly, so that `M = 1/floorΓ ≥ su
 `M0 = 1/floor0 ≥ sup_Γ max(1/σ11, 1/σ22)`, the resolvent bound of the block-diagonal part, and
 `e ≥ ‖E‖` the norm of the off-diagonal part,
 
-    ‖P − P₀‖ ≤ (|Γ|/2π) M M₀ e = r M M₀ e,
+    ‖Π_A − Π_G‖ ≤ (|Γ|/2π) M M₀ e = r M M₀ e,
 
-the length of the circle being `2πr`. The proof is the resolvent identity
-`(zI−A)⁻¹ − (zI−A₀)⁻¹ = (zI−A)⁻¹E(zI−A₀)⁻¹` integrated over Γ. For the two-block splitting
-`e = max(γ1, γ2)`, since `E*E` is block diagonal; inside sec:vbd, `A₀ = Λ`, `E = M_c − Λ` and
-`e = β_Λ`.
+the length of the circle being `2πr`, with `Π_A` the Riesz projector of A for its spectrum inside
+the circle and `Π_G = Q Π₁₁ Q*`, `Π₁₁` the spectral projector of G11 for its eigenvalues there.
+The proof is the resolvent identity `(zI−A)⁻¹ − (zI−A₀)⁻¹ = (zI−A)⁻¹E(zI−A₀)⁻¹`, with
+`A₀ = G11 ⊕ G22`, integrated over Γ; `e = max(γ1, γ2)`, since `E*E` is block diagonal.
 """
 function projector_bound(floorΓ::Real, floor0::Real, r::Real, e::Real)
     floorΓ = _lo(floorΓ)

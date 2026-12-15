@@ -387,17 +387,16 @@ end
 """
     ProjectorCertificate
 
-Proposition prop:projector on a circle: `bound ≥ ‖P − P₀‖`, `P` the Riesz projector of A for its
-spectrum in the region, `P₀` the spectral projector of G11 for its eigenvalues there, padded by
-zero on `ran P⊥`. `M ≥ sup_Γ ‖(A − zI)⁻¹‖` and `M0 ≥ sup_Γ max(1/σ11, 1/σ22)`, the resolvent bound
+Proposition prop:projector on a circle: `bound ≥ ‖Π_A − Π_G‖`, `Π_A` the Riesz projector of A for
+its spectrum in the open disc, `Π_G = Q Π₁₁ Q*` with `Π₁₁` the spectral projector of G11 for its
+eigenvalues there. `M ≥ sup_Γ ‖(A − zI)⁻¹‖` and `M0 ≥ sup_Γ max(1/σ11, 1/σ22)`, the resolvent bound
 of the block-diagonal part, both taken from the same certified arc cover as the counts
-(`check.floor`, `check.minσ11`, `check.minσ22`); `arclen = |Γ|`; `normP ≥ ‖P‖`;
-`gap ≥ gap(ran P, ran P₀)`, which is `bound`. `count` is the dimension of `ran P₀`, read off the
+(`check.floor`, `check.minσ11`, `check.minσ22`); `arclen = |Γ|`; `normP ≥ ‖Π_A‖`;
+`gap ≥ gap(ran Π_A, ran Π_G)`, which is `bound`. `count` is the dimension of `ran Π_G`, read off the
 inclusions as in [`count_disc`](@ref), or `-1` when no count is certified.
 """
 struct ProjectorCertificate
     ok::Bool
-    region::Symbol
     center::Number
     radius::Real
     bound::Float64
@@ -411,42 +410,42 @@ struct ProjectorCertificate
 end
 
 function Base.show(io::IO, pc::ProjectorCertificate)
-    print(io, "ProjectorCertificate(", pc.region, ", |z − ", pc.center, "| = ", pc.radius,
-        ", ok = ", pc.ok, ", ‖P − P₀‖ ≤ ", pc.bound, ", M ≤ ", pc.M, ", M₀ ≤ ", pc.M0,
+    print(io, "ProjectorCertificate(|z − ", pc.center, "| = ", pc.radius,
+        ", ok = ", pc.ok, ", ‖Π_A − Π_G‖ ≤ ", pc.bound, ", M ≤ ", pc.M, ", M₀ ≤ ", pc.M0,
         ", dim = ", pc.count, ")")
 end
 
 """
-    certify_projector(sc, c, r; region = :interior, nθ = 64, maxdepth = 6) -> ProjectorCertificate
+    certify_projector(sc, c, r; nθ = 64, maxdepth = 6) -> ProjectorCertificate
 
-Proposition prop:projector for the circle `Γ = {|z − c| = r}` and the region named by `region`
-(`:interior`, the open disc; `:exterior`, `{|z| > r}` with `c = 0`), under the hypotheses of
-prop:count, which are certified on the whole contour by the arc cover of [`check_circle`](@ref):
-with `M = 1/min_Γ (right-hand side of eq:assembly)` and `M0 = 1/min_Γ min(σ11, σ22)`,
+Proposition prop:projector for the circle `Γ = {|z − c| = r}` and the open disc `D` it bounds,
+with `D ∪ Γ ⊆ {|z| > ḡ}`, under the hypothesis of prop:projector, certified on the whole contour by
+the arc cover of [`check_circle`](@ref): with `M = 1/min_Γ (right-hand side of eq:assembly)` and
+`M0 = 1/min_Γ min(σ11, σ22)`,
 
-    ‖P − P₀‖ ≤ (|Γ|/2π) M M₀ max(γ1, γ2) = r M M₀ max(γ1, γ2).
+    ‖Π_A − Π_G‖ ≤ (|Γ|/2π) M M₀ max(γ1, γ2) = r M M₀ max(γ1, γ2),
 
-For the exterior the contour of the projector is the circle together with a circle of radius
-`M' → ∞`, on which the integrand is `O(1/M'²)`, so its contribution vanishes and the bound is
-unchanged; `P = I − P_in` there, and `‖P‖ ≤ 1 + rM` instead of `rM`.
+and `‖Π_A‖ ≤ (|Γ|/2π) M = rM`. The proposition is stated for a bounded `D` only; the exterior of a
+circle is not offered.
 """
-function certify_projector(sc::SplitCertificate, c::Number, r::Real; region::Symbol = :interior,
-        nθ::Int = 64, maxdepth::Int = 6, check = nothing)
+function certify_projector(sc::SplitCertificate, c::Number, r::Real; nθ::Int = 64,
+        maxdepth::Int = 6, check = nothing)
     c, r = _circle_args(c, r)
-    chk = check === nothing ? check_circle(sc, c, r; region, nθ, maxdepth) : check
+    chk = check === nothing ? check_circle(sc, c, r; region = :interior, nθ, maxdepth) : check
+    check === nothing || chk.region === :interior ||
+        error("certify_projector: the check must be for the interior of the circle")
     e = max(sc.γ1, sc.γ2)
     f0 = chk.ok ? min(chk.minσ11, chk.minσ22) : 0.0
     b, M, M0, okb = projector_bound(chk.ok ? chk.floor : 0.0, f0, r, e)
     ok = chk.ok && chk.region_ok && okb
-    normP = region === :exterior ? add_up(1.0, mul_up(_hi(r), M)) : mul_up(_hi(r), M)
+    normP = mul_up(_hi(r), M)
     arclen = _hi(mul_up(mul_up(2.0, nextfloat(Float64(π))), _hi(r)))
     cnt = -1
     if ok && _has_counts(sc) && _transfers(sc, chk)
-        k, okc = region === :exterior ? _count_outside(sc.comp, r) :
-                 _count_in_disc(sc.comp, c, r)
+        k, okc = _count_in_disc(sc.comp, c, r)
         okc && (cnt = k)
     end
-    return ProjectorCertificate(ok, region, c, r, b, M, M0, arclen, normP, b, cnt, chk)
+    return ProjectorCertificate(ok, c, r, b, M, M0, arclen, normP, b, cnt, chk)
 end
 
 """

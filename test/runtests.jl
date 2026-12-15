@@ -408,11 +408,11 @@ end
         end
         ratios = Float64[]
         ncontour = 0
-        println("  prop:projector: bound r·M·M₀·max(γ1, γ2) against the dense ‖P − P₀‖")
+        println("  prop:projector: bound r·M·M₀·max(γ1, γ2) against the dense ‖Π_A − Π_G‖")
         println("  radius sweep from the radius certify_exterior returns up to the largest the ",
             "hypothesis of prop:count allows (full table for the first operator, best row for the rest)")
         @printf("    %-22s %9s %9s %9s %11s %11s %10s\n", "contour", "r", "M", "M₀", "bound",
-            "‖P − P₀‖", "ratio")
+            "‖Π_A − Π_G‖", "ratio")
         for (trial, (n, cplx)) in enumerate(Iterators.product((60, 120), (false, true)))
             A = decaying(n; ρ = 0.6, seed = 40 + trial, cplx)
             ev = eigvals(A)
@@ -425,20 +425,6 @@ end
             Z = sc.Q / sqrt(Hermitian(sc.Q' * sc.Q))
             G11 = Z' * A * Z
             tag = "n = $n $(cplx ? "cplx" : "real")"
-            # the exterior circle |z| = R
-            pc = certify_projector(sc, 0.0, R; region = :exterior)
-            @test pc.ok
-            sel = λ -> abs(λ) > R
-            P = riesz(A, sel)
-            P0 = Z * riesz(G11, sel) * Z'
-            tru = opnorm(P - P0)
-            @test le(tru, pc.bound)
-            @test le(opnorm(P), pc.normP)
-            @test le(rangegap(rangebasis(P, pc.count), rangebasis(P0, pc.count)), pc.gap)
-            push!(ratios, pc.bound / tru)
-            ncontour += 1
-            @printf("    %-22s %9.3g %9.3g %9.3g %11.3e %11.3e %10.1f\n", "$tag, exterior R",
-                R, pc.M, pc.M0, pc.bound, tru, pc.bound / tru)
             # each isolation disc, swept in the radius
             for d in L.discs
                 c = d.center
