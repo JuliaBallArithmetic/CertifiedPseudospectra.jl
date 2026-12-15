@@ -23,6 +23,7 @@ farshort_lo
 inclusion_delta
 CircleCheck
 check_circle
+_sample_offset
 CircleTrace
 union_boundary_arcs
 projector_bound
