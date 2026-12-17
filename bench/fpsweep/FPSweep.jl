@@ -361,7 +361,8 @@ end
 """
     lanczos_frame(op, L; kmax, tol) -> (Q, info)
 
-Frame of converged Ritz vectors (§4, label sec:herm) for symmetric A: L Lanczos steps in Float64
+Frame of converged Ritz vectors for symmetric A (Remark rem:lanczos of the paper until
+2026-12-11; Corollary cor:selfadj of sec:selfadj holds for any frame): L Lanczos steps in Float64
 with full reorthogonalisation (twice), Ritz pairs (θ_i, s_i) of T_L, residuals r_i = β_L |(s_i)_L|,
 converged set C = {i : r_i ≤ tol·max|θ|}, sorted by |θ| decreasing and truncated to `kmax`;
 Q = Q_L S_C. No re-orthonormalisation: the defect α is certified.
