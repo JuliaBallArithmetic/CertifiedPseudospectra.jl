@@ -1,8 +1,66 @@
-# Where the experiments of the numerics write, and where a script that reads an earlier experiment's
-# output (certify_feasible.jl, paper_map_bz.jl, draw_bz_map.jl) reads it:
-# ~/ResearchData/KrylovPseudospectra_Data/pseudospectra, or the directory in the environment variable
-# PSOUT. With PSOUT set, the figures are copied to PSOUT/figures instead of the paper's figures/.
-const PSOUT = get(ENV, "PSOUT",
-    joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "pseudospectra"))
-const PAPERFIGS = haskey(ENV, "PSOUT") ? joinpath(PSOUT, "figures") :
-                  joinpath(homedir(), "Write", "KrylovPseudospectra", "figures")
+# Where the experiments of the numerics section write and read, and how a record is started.
+#
+# The dataset directory is ~/ResearchData/KrylovPseudospectra_Data/numerics, or the directory in
+# the environment variable PSOUT, with the layout of the estate:
+#
+#   data/                 the records (CertifiedRecords, tab-separated) and data/frames/, the
+#                         frames each certificate was formed on (save_certificate.jl, JLD2)
+#   images/               the figures, named after the script, the commit and the host
+#   logs/                 the logs wrun writes, one per run
+#   README.md
+#
+# A record is data/<script>.<configuration>.<commit>.<host>.tsv: its header (run_header) names
+# the script, the host, the time, the commit of CertifiedPseudospectra and whether its tree was
+# clean, the Julia version, the Julia and BLAS threads and the parameters; every row carries the
+# wall-clock seconds from the start of the run (`seconds`) and the copy of the Manifest of the run
+# (`environment`, save_environment). A record of the same commit and host that already exists is
+# continued: a row whose key is on record is not computed again.
+#
+# The matrices of Matrix Market and SuiteSparse are read from MATDIR,
+# ~/ResearchData/KrylovPseudospectra_Data/matrices, where bench/fetch_matrices.jl puts them.
+using CertifiedPseudospectra, CertifiedRecords
+
+const DATAROOT = get(ENV, "PSOUT", joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "numerics"))
+const DATA = joinpath(DATAROOT, "data")
+const FRAMES = joinpath(DATA, "frames")
+const IMAGES = joinpath(DATAROOT, "images")
+const LOGS = joinpath(DATAROOT, "logs")
+const MATDIR = get(ENV, "MATDIR", joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "matrices"))
+const HOST = gethostname()
+
+"The short commit of this package, as run_header writes it, or `unknown`."
+package_commit() =
+    try readchomp(`git -C $(pkgdir(CertifiedPseudospectra)) rev-parse --short HEAD`) catch; "unknown" end
+
+"`data/<script>.<config>.<commit>.<host>.tsv`, the record a run of `script` at this commit writes."
+record_path(script::AbstractString, config::AbstractString) =
+    joinpath(DATA, "$script.$config.$(package_commit()).$HOST.tsv")
+
+"""
+    start_record(script, config, columns; params...) -> (; file, environment, t0, created)
+
+Open the record of `script` for `config` (`record_path`), with the header of run_header and the
+`columns` followed by `seconds` and `environment`, unless it exists already, in which case it is
+continued; copy the Manifest of the run beside it. `t0` is the start of the run, for `seconds`.
+"""
+function start_record(script::AbstractString, config::AbstractString, columns; params...)
+    file = record_path(script, config)
+    created = open_record(file, run_header(CertifiedPseudospectra, "bench/$script.jl"; params...),
+                          vcat(collect(columns), ["seconds", "environment"]))
+    return (; file, environment = save_environment(file), t0 = time(), created)
+end
+
+"Append `row`, then the seconds since the start of the run and the environment of `rec`."
+append_row(rec, row) = append_record(rec.file, vcat(collect(row), [round(time() - rec.t0; digits = 1), rec.environment]))
+
+"""
+    input_record(script, config) -> (; file, header, rows)
+
+The record of another driver that this one reads: the latest of `script.config` for this host
+(`latest_record`), whatever its commit; a driver names the file in its own header.
+"""
+function input_record(script::AbstractString, config::AbstractString)
+    file = latest_record(DATA, "$script.$config")
+    header, rows = read_record(file)
+    return (; file, header, rows)
+end
