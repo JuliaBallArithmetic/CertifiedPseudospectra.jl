@@ -83,6 +83,9 @@ done
   run map_bz_exp5 "$JB" bench/draw_bz_map.jl map_bz_exp5 k12.xi0.1.N4 k16.xi0.1.N4 ) &
 wait
 
+# the example of Section sec:frame
+run all "$JB" OPENBLAS_NUM_THREADS=8 bench/frame_example.jl
+
 # the measurements that read the frames above
 run all "$JB" JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=8 bench/moment_bound.jl
 run raw "$JB" JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 bench/sigma11_bounds.jl raw

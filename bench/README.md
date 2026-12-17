@@ -32,6 +32,7 @@ the log, with `--cmd 'julia +1.12 --project=bench'` (`bench/bz` for the BZ drive
 | `bz/exp5_bz.jl` | 5 | the certificate and the isolation discs on the Belousov-Zhabotinsky operator, applied as two maps |
 | `bz/paper_map_bz.jl`, `draw_bz_map.jl` | 5 | the certified floor on a grid for experiment 5, computed and drawn |
 | `bz/build_timing.jl` | 5 | assembles and caches the Ulam matrices |
+| `frame_example.jl` | sec:frame | ‖G22‖, γ1, γ2 for one-sided and two-sided frames on A = UΣV*, σ_i = 0.75^(i-1), over seeds, in floating point |
 | `moment_bound.jl` | sec:lit | the bounds from the central moments of the squared singular values (Samuelson, Sharma-Kumar-Saini) against ḡ, on the frames of tab:gbar, in floating point |
 | `sigma11_bounds.jl` | rem:vbdcond | lower bounds on σ_min(Ĝ − zI) on a circle: block diagonalisation, Henrici, Rump-Oishi and Oishi on the Schur form, against svdbox, with timings |
 | `paper_tables.jl` | 1-5 | the numbers of the paper's tables, from the October CSV files, by the definitions in the captions (to become `paper/tables.jl`) |
