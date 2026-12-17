@@ -22,7 +22,7 @@
 #   data/paper_maps.<name>.N<N>.<commit>.<host>.jls   the grid itself (Serialization)
 #   images/paper_maps.map_<name>.N<N>.<commit>.<host>.{pdf,png}
 #
-#   wrun N=30 ZOOM=... NGZ=300 JULIA_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1 bench/paper_maps.jl name
+#   wrun N=30 ZOOMR=2 NGZ=300 JULIA_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1 bench/paper_maps.jl name
 #                                                       (wrun --cmd 'julia +1.12 --project=bench')
 #
 # with `name` a key of CONFIGS. A second argument `redraw` draws again from the latest serialised
@@ -150,13 +150,17 @@ end
 
 function run_one(name)
     cfg = CONFIGS[name]
-    # ZOOM=xlo,xhi,ylo,yhi (and NGZ) in the environment add or replace the second panel
+    b = build(name)
+    b === nothing && return nothing
+    # ZOOM=xlo,xhi,ylo,yhi, or ZOOMR=c for the box [-cR, cR]², with NGZ, in the environment add or
+    # replace the second panel
     if haskey(ENV, "ZOOM")
         zb = Tuple(parse.(Float64, split(ENV["ZOOM"], ",")))
         cfg = merge(cfg, (; zoom = zb, ngz = parse(Int, get(ENV, "NGZ", "300"))))
+    elseif haskey(ENV, "ZOOMR")
+        c = parse(Float64, ENV["ZOOMR"]) * b.R
+        cfg = merge(cfg, (; zoom = (-c, c, -c, c), ngz = parse(Int, get(ENV, "NGZ", "300"))))
     end
-    b = build(name)
-    b === nothing && return nothing
     g = gridmap(b; cfg.ng)
     sc = b.sc
     @printf("%s: n = %d, dim Q = %d, R = %.6g, ḡ = %.6g at order %d, γ1γ2 = %.4g, frame %.1f s, split %.1f s\n",
