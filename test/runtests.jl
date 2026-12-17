@@ -324,7 +324,7 @@ end
         @test w.jplus == 3 && w.jminus == 2
     end
 
-    @testset "matrix-free pipeline: cor:gap and cor:agree on explicit frames" begin
+    @testset "matrix-free pipeline: the gap (prop:count, count one) and cor:agree on explicit frames" begin
         n = 160
         A = decaying(n; ρ = 0.6, seed = 42, nbig = 3)
         Amul(x) = A * x

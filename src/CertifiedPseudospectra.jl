@@ -16,7 +16,7 @@ BallArithmetic's.
                      eq:FI, eq:Ft, eq:FIt, prop:fpchecks, rem:impl, alg:fpsweep)
     frame.jl         §5.1 def:Q (two-sided frame), rem:lanczos (floating point)
     splitting.jl     §5 the certified splitting, the counts through verifyeigall and
-                     lem:homotopy (§3.2), cor:agree, cor:gap, the self-adjoint case
+                     lem:homotopy (§3.2), cor:agree, the gap, the self-adjoint case
     helper.jl        uncertified helpers: floating-point estimates of a run's parameters (the
                      radius, the frame size, the order of the sweep) before it is made
     dense/           the dense pseudospectra code that was BallArithmetic's `src/pseudospectra`:

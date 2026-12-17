@@ -1,7 +1,7 @@
 # §5 (sec:split): the certified splitting. The four certified numbers, ḡ ≥ ‖G22‖ (§4), γ1, γ2 from
 # eq:gram (§3.3) and σ11 from the compression (§3.2), fed to §2: the resolvent bound
 # (thm:assembly with eq:farshort), the inclusion (prop:complete), the counts (prop:count), the
-# exterior with isolation discs (cor:agree) and the gap (cor:gap), with the frame only almost
+# exterior with isolation discs (cor:agree) and the gap (prop:count with count one), with the frame only almost
 # orthonormal (prop:almostortho, §2.5; lem:homotopy, §3.2).
 #
 # The eigenvalues of the compression. The frame Q is orthonormal only to rounding, Q = ZS its polar
@@ -506,7 +506,7 @@ end
 """
     certify_gap(sc, R; kwargs...) -> NamedTuple
 
-Corollary cor:gap: if G11 has exactly one eigenvalue of modulus `> R` and the exterior count is
+prop:count applied to `|z| > R` with count one: if G11 has exactly one eigenvalue of modulus `> R` and the exterior count is
 certified, so does A, and every other eigenvalue of A satisfies `|λ| < R`, since the hypothesis of
 prop:count certified on `|z| = R` leaves no eigenvalue on the circle. `certified` is true exactly
 when the hypothesis holds on the whole circle and the count is one.

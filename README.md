@@ -71,7 +71,7 @@ sc = certify_split(A, Q; target = R)       # ‖G22‖ < sc.gbar, ‖A‖ < sc.a
 resolvent_floor(sc, 0.7).floor             # thm:assembly: σ_min(A − 0.7I) ≥ 0.1216...
 ext = certify_exterior(sc, R)              # prop:count, cor:agree
 ext.count                                  # 2 eigenvalues of modulus > R, ext.ok == true
-certify_gap(sc, 0.75).certified            # cor:gap: one eigenvalue outside |z| = 0.75
+certify_gap(sc, 0.75).certified            # prop:count, count one: one eigenvalue outside |z| = 0.75
 certify_projector(sc, 0, R; region = :exterior).bound   # prop:projector: ‖P − P₀‖ ≤ 17.07...
 ```
 

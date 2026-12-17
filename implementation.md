@@ -48,7 +48,7 @@ Conventions of the code:
 | `src/couplings.jl` | §3.3 `eq:gram`; §2.5 `eq:alpha`; the pencil and the factors of `prop:almostortho` |
 | `src/farblock.jl` | §4 `eq:mincert`, `eq:interp`, `eq:interpt`, `prop:ladder`, `eq:sweep`, §4.3 `sec:fpsweep` (`eq:epsP`, `eq:normbound`, `lem:onestep`, `eq:FI`, `eq:Ft`, `eq:FIt`, `prop:fpchecks`, `rem:impl`, `alg:fpsweep`) |
 | `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos` (floating point) |
-| `src/splitting.jl` | §3.2 `sec:vbd` (σ11 and the inclusions); §3.2 `lem:homotopy`, `eq:etaalpha`; §5 `sec:exterior`, `cor:agree`, `cor:gap`; `prop:projector`; the self-adjoint pipeline; entry points |
+| `src/splitting.jl` | §3.2 `sec:vbd` (σ11 and the inclusions); §3.2 `lem:homotopy`, `eq:etaalpha`; §5 `sec:exterior`, `cor:agree`, the gap (`prop:count`, count one); `prop:projector`; the self-adjoint pipeline; entry points |
 | `src/helper.jl` | uncertified floating-point estimates of a run's parameters (radius, frame size, order of the sweep); nothing certified calls it; not in the paper |
 
 ## §2 The two-block bound (`src/twoblock.jl`, `src/splitting.jl`, `src/couplings.jl`)
@@ -168,7 +168,7 @@ task runs. The user's `Amul`/`Aadj` must be safe to call from several threads.
 | `def:Q`, `sec:frame` | `two_sided_frame`, `eigendirections`, `gkl`, `rrqr_frame` | Arnoldi eigendirections with `|θ| > R` (for a real operator, real and imaginary parts), right and left Ritz singular vectors of Golub-Kahan-Lanczos, then a rank-revealing factorisation: column-pivoted QR with `|R_ii| < droptol|R_11|` dropped (default `droptol = 1e-8`), or `method = :svd` or `:qlp`; `sides = :right/:left` for the one-sided rows of the table of `sec:frame` |
 | `prop:frame` | not code | its last claim gives `dmin` in `helper_diagnose` (uncertified) |
 | `sec:exterior` | `SplitCertificate`, `certify_split` | the four numbers: `gbar` (§4, or `far_bound`), `γ1`, `γ2`, and σ11 through `sigma11_lo` |
-| `cor:gap` | `certify_gap(sc, R)` | `certified` requires the exterior cover, `region_ok` and an exterior count of 1; the isolation discs of `cor:agree` are reported (`isolated`) but not required |
+| `prop:count` with count one (the paper's former `cor:gap`, removed) | `certify_gap(sc, R)` | `certified` requires the exterior cover, `region_ok` and an exterior count of 1; the isolation discs of `cor:agree` are reported (`isolated`) but not required |
 | `sec:depth` | `depth_search` (`src/frame.jl`) | from `ks = 0`, then from `#{σ_i ≥ R}`, doubled (clamped at `kmax`) and bisected back, first until `ḡ < R` and then until the cover completes; the caller supplies the trial (frame, certified `ḡ`, cover). `bench/effective_frame.jl` and `bench/certify_feasible.jl` carry their own copy of the loop with a single condition |
 | `rem:twice`, `rem:limits` | not code | the cap on `dim Q` is the bench scripts' `ksmax` |
 | `rem:nokrylov` | the declines | `α < 1` (`frame_data` throws); `prop:fpchecks` (`far.ok`); the cover (`check.ok`); the inclusions (`_has_counts`, `eigencount_*` returning `ok = false`); `minσ11 > etaG` (`_transfers`) |
