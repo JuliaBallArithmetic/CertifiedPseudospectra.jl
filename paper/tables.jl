@@ -3,10 +3,13 @@
 # captions. Nothing is certified here: the script counts, takes medians and ratios of the numbers on
 # record, and formats them.
 #
-# Two sources (SOURCE in the environment):
+# Three sources (SOURCE in the environment):
 #
 #   records   (default) the latest record of each driver for this host in the dataset directory
-#             of bench/datadir.jl; records tagged .replay or .rerun are not read
+#             of bench/datadir.jl; records tagged .replay or .rerun, and the converted ones, are
+#             not read
+#   converted the records paper/convert_october.jl wrote from the October CSV files and the
+#             certificates saved with them (configurations ending in .october)
 #   october   the CSV files of the run of October 2026 deposited in the Dataverse (doi
 #             10.7910/DVN/HOZFS8), in ~/ResearchData/KrylovPseudospectra_Data/pseudospectra (or
 #             OCTOBER): reach/*.nighthawk.csv and bz_exp5/exp5_bz.k<KE>.xi0.1.nighthawk.csv
@@ -36,7 +39,7 @@ include(joinpath(@__DIR__, "..", "bench", "datadir.jl"))
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
 const SOURCE = get(ENV, "SOURCE", "records")
-SOURCE in ("records", "october") || error("SOURCE must be records or october")
+SOURCE in ("records", "converted", "october") || error("SOURCE must be records, converted or october")
 const OCTOBER = get(ENV, "OCTOBER", joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "pseudospectra"))
 
 # ------------------------------------------------------------------------------------------------
@@ -53,13 +56,15 @@ const READ = String[]          # the files read, for the header of the record
 """
     rows(script, prefix) -> Vector{Dict{String,String}}
 
-The rows of `script` for the configurations `prefix` and `prefix.*`: from the latest records
-(input_records, without .replay and .rerun), or from the October CSV files named
+The rows of `script` for the configurations `prefix` and `prefix.*`, never the .discs ones: from
+the latest records (input_records, without .replay and .rerun; SOURCE=converted reads only the
+configurations ending in .october, SOURCE=records only the others), or from the October CSV files named
 `script.prefix.nighthawk.csv` or `script.prefix.*.nighthawk.csv` (not the .discs ones).
 """
 function rows(script, prefix)
-    if SOURCE == "records"
-        recs = filter(r -> !occursin(r"\.(replay|rerun)\.", basename(r.file)), input_records(script, prefix))
+    if SOURCE != "october"
+        keep(f) = !occursin(r"\.(replay|rerun|discs)\.", f) && occursin(".october.", f) == (SOURCE == "converted")
+        recs = filter(r -> keep(basename(r.file)), input_records(script, prefix))
         append!(READ, basename.(getfield.(recs, :file)))
         return reduce(vcat, [r.rows for r in recs]; init = Dict{String,String}[])
     end
@@ -78,7 +83,7 @@ For a driver that wrote one CSV for every operator in October (`script.nighthawk
 writes one record per configuration: the rows of all `configs`.
 """
 function rows_one(script, configs)
-    SOURCE == "records" && return reduce(vcat, [rows(script, c) for c in configs])
+    SOURCE != "october" && return reduce(vcat, [rows(script, c) for c in configs])
     push!(READ, "$script.nighthawk.csv")
     return read_csv(joinpath(OCTOBER, "reach", "$script.nighthawk.csv"))
 end
@@ -123,7 +128,7 @@ println("# paper/", SCRIPT, ".jl on ", HOST, ", commit ", package_commit(), ", s
 # tab:necessary
 println("\n## tab:necessary (reach_diagnostic, N <= n/4)")
 TEX["tab:necessary"] = String[]
-let R = SOURCE == "records" ? rows("reach_diagnostic", "all") : rows_one("reach_diagnostic", ())
+let R = SOURCE != "october" ? rows("reach_diagnostic", "all") : rows_one("reach_diagnostic", ())
     for op in OPS
         r = filter(x -> x["operator"] == op && num(x["N"]) <= num(x["n"]) / 4, R)
         isempty(r) && (println(op, ": no rows"); continue)
