@@ -9,6 +9,8 @@ Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 
 [sources]
-BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "b9de7071b6427fd71cc81aeeaaeab95f08454c33"}
 CertifiedPseudospectra = {path = ".."}
 CertifiedRecords = {url = "https://github.com/orkolorko/CertifiedRecords.jl.git", rev = "1e49c4892c7e467b259d9dd8e7c8f78c09f931f3"}
+
+[compat]
+BallArithmetic = "0.4.1"

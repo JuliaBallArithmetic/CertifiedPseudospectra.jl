@@ -2,7 +2,7 @@
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "62966f596047189bfcb7fda501a2d2c15136da87"
+project_hash = "95f08418a87b287cff435f4380d61353d3b65a2f"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -127,9 +127,7 @@ version = "0.4.8"
 
 [[deps.BallArithmetic]]
 deps = ["Combinatorics", "GenericLinearAlgebra", "GenericSchur", "LinearAlgebra", "MacroTools", "MatrixEquations", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
-git-tree-sha1 = "ff28739462ab5e0a794b65f9b95b6973c2e74ae8"
-repo-rev = "b9de7071b6427fd71cc81aeeaaeab95f08454c33"
-repo-url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"
+git-tree-sha1 = "f8a3a72f91021a111e4de1eafdd60fbbb969bd0c"
 uuid = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
 version = "0.4.1"
 

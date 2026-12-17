@@ -2,7 +2,7 @@
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "987a367a52121829760fe8fbff99deaab0dd7329"
+project_hash = "41be928a87749b9f6088d147e7ec362badaa67fd"
 
 [[deps.ArgTools]]
 uuid = "0dad84c5-d112-42e6-8d28-ef12dabb789f"
@@ -36,9 +36,7 @@ version = "1.11.0"
 
 [[deps.BallArithmetic]]
 deps = ["Combinatorics", "GenericLinearAlgebra", "GenericSchur", "LinearAlgebra", "MacroTools", "MatrixEquations", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
-git-tree-sha1 = "ff28739462ab5e0a794b65f9b95b6973c2e74ae8"
-repo-rev = "b9de7071b6427fd71cc81aeeaaeab95f08454c33"
-repo-url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"
+git-tree-sha1 = "f8a3a72f91021a111e4de1eafdd60fbbb969bd0c"
 uuid = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
 version = "0.4.1"
 
@@ -530,9 +528,7 @@ version = "1.7.2"
 
 [[deps.RigorousInvariantMeasures]]
 deps = ["Arpack", "BallArithmetic", "CertifiedPseudospectra", "FastRounding", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "SparseArrays", "StaticArrays", "TaylorSeries"]
-git-tree-sha1 = "95bdd87a51f2fae4168db2ddbdd987f05e66ff43"
-repo-rev = "04bc0df3d7aa0ffd80282e9d53f907a02d19e3bf"
-repo-url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"
+git-tree-sha1 = "11cdba76d3ac747cfa5a07335bc40ee708d49db6"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
 version = "0.4.0"
 
