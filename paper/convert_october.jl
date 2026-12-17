@@ -170,7 +170,7 @@ end
 function convert_bz(KE)
     base = "exp5_bz.k$KE.xi0.1"
     csv = joinpath(OCTOBER, "bz_exp5", "$base.nighthawk.csv")
-    dcsv = joinpath(OCTOBER, "bz_exp5", "$base.discs.nighthawk.csv")
+    dcsv = joinpath(OCTOBER, "bz_exp5", "$base.nighthawk.discs.csv")
     h, rows = read_csv(csv)
     dh, drows = read_csv(dcsv)
     out, dout = Vector{Vector{Any}}(), Vector{Vector{Any}}()
