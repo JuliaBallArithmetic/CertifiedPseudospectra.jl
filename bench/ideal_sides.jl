@@ -13,15 +13,17 @@
 # Radii: every gap with N <= n/4 for n <= 1000; otherwise every gap with N <= 16 and NSAMPLE (default
 # 48) more spread geometrically up to n/4.
 #
-#   JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=8 julia --project=bench bench/ideal_sides.jl names
+# Table tab:sides. Record (datadir.jl): data/ideal_sides.<operator>.<commit>.<host>.tsv, one row
+# per (N, side), every float written in full; a row on record at this commit is not computed again.
+#
+#   wrun JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=4 bench/ideal_sides.jl names
+#                                                       (wrun --cmd 'julia +1.12 --project=bench')
 using LinearAlgebra, Printf
 include(joinpath(@__DIR__, "pseudospectra_ops.jl"))
 include(joinpath(@__DIR__, "datadir.jl"))
-BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "8")))
+BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", string(BLAS.get_num_threads()))))
 
-const HOST = readchomp(`hostname -s`)
-const OUT = joinpath(PSOUT, "reach")
-mkpath(OUT)
+const SCRIPT = splitext(basename(@__FILE__))[1]
 names = split(ARGS[1], ",")
 NSAMPLE = parse(Int, get(ENV, "NSAMPLE", "48"))
 
@@ -60,14 +62,16 @@ for nm in names
             log(length(upper)); length = NSAMPLE))), 1, length(upper))])
         gapN = sort(unique(vcat([N for N in gapN if N <= 16], pick)))
     end
-    io = open(joinpath(OUT, "ideal_sides.$(name).$(HOST).csv"), "w")
-    println(io, "operator,n,N,R,side,status,k,dimQ,normG22,g12,g21,min_sigma11,s1_sk1,sk1_sq,nevals")
+    rec = start_record(SCRIPT, name, ["operator", "n", "N", "R", "side", "status", "k", "dimQ", "normG22",
+        "g12", "g21", "min_sigma11", "s1_sk1", "sk1_sq", "nevals"]; operator = name, NSAMPLE)
+    done = recorded_keys(rec.file, "N", "side")
     for N in gapN
         R = sqrt(lam[N] * lam[N + 1])
         W = E.vectors[:, ord[1:N]]
         for side in (:right, :left, :both)
             kmax = side === :both ? (n ÷ 2 - N) ÷ 2 : n ÷ 2 - N
             kmax >= 1 || continue
+            (string(N), string(side)) in done && continue
             frame(k) = side === :right ? hcat(W, F.V[:, 1:k]) :
                        side === :left ? hcat(W, F.U[:, 1:k]) : hcat(W, F.V[:, 1:k], F.U[:, 1:k])
             cache = Dict{Int, Any}()
@@ -85,12 +89,9 @@ for nm in names
                 end
             end
             b = f(hi)
-            @printf(io, "%s,%d,%d,%.17g,%s,%s,%d,%d,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g,%d\n", name, n, N, R,
-                side, status, hi, b.d, b.g22, b.g12, b.g21, b.s11, s[1] * s[hi + 1], s[hi + 1]^2,
-                length(cache))
+            append_row(rec, Any[name, n, N, R, side, status, hi, b.d, b.g22, b.g12, b.g21, b.s11,
+                s[1] * s[hi + 1], s[hi + 1]^2, length(cache)])
         end
-        flush(io)
     end
-    close(io)
-    @printf("%s done\n", name)
+    @printf("%s done, record %s\n", name, rec.file)
 end
