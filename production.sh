@@ -54,10 +54,8 @@ cf() { run "$1.qr" "$JB" $R1 bench/certify_feasible.jl "$1" qr; }
 ( ef nos3 qr; cf nos3 ) &
 ( ef kahan500,rdb200 qlp ) &
 ( ef kahan500,rdb200 svd ) &
-( ef qh1484 qr
-  for i in 0 1 2 3 4 5; do
-    run "qh1484.qr.sampled.s${i}of6" "$JB" NSAMPLE=12 SHARD=$i/6 $R1 bench/certify_feasible.jl qh1484 qr &
-  done; wait ) &
+# qh1484 is in Tables 1 to 3 only; its certify_feasible run (stopped at 92 hours) is not in Table 4
+ef qh1484 qr &
 ( ef olm1000,rdb800l qr; cf rdb800l
   run rdb800l.N8 "$JB" N=8 JULIA_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1 bench/paper_maps.jl rdb800l ) &
 ( ef davies200 qr; cf davies200

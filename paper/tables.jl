@@ -225,7 +225,7 @@ end
 println("\n## tab:cert (certify_feasible)")
 TEX["tab:cert"] = String[]
 for op in ["nos3", "davies200", "airy200", "orrsom200", "convdiff_cheb200", "rdb200", "rdb800l",
-           "kahan500", "qh1484", "rdb2048", "hatano2000", "rdb5000"]
+           "kahan500", "rdb2048", "hatano2000", "rdb5000"]   # qh1484 is not in Table 4
     r = filter(x -> x["operator"] == op, rows("certify_feasible", "$op.qr"))
     c = filter(x -> string(x["cover_ok"]) == "true" && string(x["count_ok"]) == "true", r)
     f1 = count(x -> num(x["nframes"]) == 1, c)
