@@ -67,8 +67,6 @@ function ps_mm(name::AbstractString)
     isfile(p) || error("$name.mtx is not in $PS_MATDIR; run `julia +1.12 --project=bench bench/fetch_matrices.jl`")
     return ps_read_mtx(p)
 end
-    error("$name.mtx not cached in $PS_MMCACHE or $PS_MATDIR")
-end
 
 # --- EigTool definitions (verbatim from bench/fpsweep/operators.jl) -------------------------------
 function ps_cheb(N)
