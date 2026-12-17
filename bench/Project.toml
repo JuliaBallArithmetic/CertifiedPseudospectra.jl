@@ -11,4 +11,4 @@ CertifiedPseudospectra = {path = ".."}
 CertifiedRecords = {rev = "1e49c4892c7e467b259d9dd8e7c8f78c09f931f3", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
 
 [compat]
-BallArithmetic = "0.4.1"
+BallArithmetic = "0.4.2"
