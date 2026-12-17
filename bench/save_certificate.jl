@@ -22,19 +22,39 @@ using JLD2, BallArithmetic
 # changes; empty when it is not a git checkout
 function _git_state(dir)
     try
-        c = readchomp(`git -C $dir rev-parse --short HEAD`)
-        dirty = !isempty(readchomp(`git -C $dir status --porcelain --untracked-files=no`))
+        c = readchomp(pipeline(`git -C $dir rev-parse --short HEAD`; stderr = devnull))
+        dirty = !isempty(readchomp(pipeline(`git -C $dir status --porcelain --untracked-files=no`;
+                                             stderr = devnull)))
         return dirty ? c * "+dirty" : c
     catch
         return ""
     end
 end
 
+# the commit of BallArithmetic: of its checkout when it is one, otherwise the repo-rev the
+# active Manifest gives for it (a [sources] entry by URL), otherwise its version
+function _ballarithmetic_state()
+    c = _git_state(pkgdir(BallArithmetic))
+    isempty(c) || return c
+    project = Base.active_project()
+    manifest = project === nothing ? "" : joinpath(dirname(project), "Manifest.toml")
+    if isfile(manifest)
+        inside = false
+        for line in eachline(manifest)
+            t = strip(line)
+            startswith(t, "[[deps.") && (inside = t == "[[deps.BallArithmetic]]"; continue)
+            m = match(r"^repo-rev\s*=\s*\"([0-9a-f]+)\"", t)
+            inside && m !== nothing && return m.captures[1][1:min(end, 7)]
+        end
+    end
+    return string(pkgversion(BallArithmetic))
+end
+
 function save_certificate(path::AbstractString, sc, op; R = NaN, chk = nothing, discs = nothing,
         script = "", config...)
     mkpath(dirname(path))
     commit = _git_state(@__DIR__)
-    ba_commit = _git_state(pkgdir(BallArithmetic))
+    ba_commit = _ballarithmetic_state()
     comps = CertifiedPseudospectra._has_counts(sc) ? CertifiedPseudospectra._comps(sc) : []
     far = sc.far
     jldopen(path, "w") do f
