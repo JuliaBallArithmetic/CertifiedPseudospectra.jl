@@ -407,7 +407,7 @@ function check_iI(D::FPCheckData, a, g)
     return I_up(D.S, εB, ηB) < mul_down(g, g)
 end
 
-"Least `a` (by bisection) passing (ii) at `g`; `NaN` if none is found."
+"An `a` passing (ii) at `g`, found by doubling and bisection (the passing set is an interval, `‖M(a)‖ − a` being convex in `a`, so this is its left end up to the bisection); `NaN` if none is found."
 function least_a(D::FPCheckData, g; iters::Int = 200)
     lo = norm2x2_up(aff(D.s, 0.0), aff(D.γ1, 0.0), aff(D.γ2, 0.0), g)
     hi = max(2lo, floatmin(Float64))
@@ -428,8 +428,10 @@ end
 """
     least_g(D, test, g0) -> (ḡ, ā)
 
-Smallest ḡ ≥ g0 found at which `test(ā(ḡ), ḡ)` passes, ā(ḡ) the least number passing (ii):
-bracketed by `g0(1 + δ)`, δ doubling from 1e-15, then bisected. `(NaN, NaN)` if nothing passes.
+A ḡ ≥ g0 at which `test(ā(ḡ), ḡ)` passes, ā(ḡ) from [`least_a`](@ref): bracketed by `g0(1 + δ)`,
+δ doubling from 1e-15, then bisected. Nothing proves the passing set an interval, so ḡ need not be
+the least that passes; the search is not certified, the check at the returned pair is (paper,
+paragraph after alg:fpsweep). `(NaN, NaN)` if nothing passes.
 """
 function least_g(D::FPCheckData, test, g0; iters::Int = 200)
     g0 = max(Float64(g0), floatmin(Float64))
@@ -583,8 +585,8 @@ Algorithm alg:fpsweep. The order `m` is `order` if an integer, else predicted fr
 `v_t·(n − k)^{1/2t}`, and `m` is the least order whose prediction clears `target`, or, with no
 target, the least at which the prediction stops improving. The operator is scaled by the power of two
 `c = 2^{-e}` that brings the least estimate into `[1, 2)` (rem:impl). One sweep of order `m`
-([`trace_sweep`](@ref)); then, for every `t ≤ m` and for the interpolation half, the least `ḡ`
-passing (i) with `ā(ḡ)` the least number passing (ii) (bisection, at no further matvec). The frame
+([`trace_sweep`](@ref)); then, for every `t ≤ m` and for the interpolation half, a `ḡ`
+passing (i) with `ā(ḡ)` passing (ii), found by bisection at no further matvec ([`least_g`](@ref)). The frame
 data `fd` supplies α (for ε_P) and the affine isometry bounds.
 """
 function certify_far_block(op::LinOp, Q::AbstractMatrix, fd::FrameData;
