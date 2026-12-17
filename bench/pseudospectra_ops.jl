@@ -19,9 +19,9 @@
 using LinearAlgebra, SparseArrays, Random
 using BallArithmetic: mul_up, sqrt_up, gamma_bound
 
-const PS_MATDIR = joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "fpsweep",
-    "matrices")
-const PS_MMCACHE = joinpath(homedir(), "Code", "CertifiedPseudospectra.jl", "bench", "mm_cache")
+# The matrices of Matrix Market and SuiteSparse, as bench/fetch_matrices.jl downloads and checks
+# them; the same directory as MATDIR of datadir.jl.
+const PS_MATDIR = get(ENV, "MATDIR", joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "matrices"))
 
 # --- Matrix Market reader (verbatim from bench/fpsweep/operators.jl) ------------------------------
 function ps_read_mtx(path)
@@ -61,12 +61,12 @@ function ps_read_mtx(path)
     end
 end
 
-"Read a cached Matrix Market file by bare name (no download; both caches are searched)."
+"Read a Matrix Market file of PS_MATDIR by bare name; bench/fetch_matrices.jl puts it there."
 function ps_mm(name::AbstractString)
-    for d in (PS_MMCACHE, PS_MATDIR)
-        p = joinpath(d, "$name.mtx")
-        isfile(p) && return ps_read_mtx(p)
-    end
+    p = joinpath(PS_MATDIR, "$name.mtx")
+    isfile(p) || error("$name.mtx is not in $PS_MATDIR; run `julia +1.12 --project=bench bench/fetch_matrices.jl`")
+    return ps_read_mtx(p)
+end
     error("$name.mtx not cached in $PS_MMCACHE or $PS_MATDIR")
 end
 

@@ -63,10 +63,19 @@ julia --project=. -t 8 test/runtests.jl       # with the threaded sweep
 Dependencies: BallArithmetic 0.4 (compat `0.4`; not registered yet, so `test/Project.toml` takes
 it from GitHub through `[sources]`; never the local checkout), JLD2, and the standard libraries
 LinearAlgebra, SparseArrays, Random; Distributed is a weak dependency (`ext/DistributedExt.jl`). The `bench/` environment adds CairoMakie and
-`dev`s this package.
+CertifiedRecords and takes this package from the checkout (`[sources]`, `..`); every other source is a
+GitHub URL at a full commit, which `test/test_reproducibility.jl` checks.
 
 ## Data
 
-`bench/results/` and `bench/mm_cache/` are data and stay. The files `bench/results/*certified*`
-were produced by the old code through the false assembly (σ11σ22/(σ11+σ22+max γ) with no
-hypothesis check) and are not certificates.
+No data lives in this repository. The experiments write CertifiedRecords records into
+`~/ResearchData/KrylovPseudospectra_Data/numerics` (`bench/datadir.jl`); the matrices of Matrix
+Market and SuiteSparse are downloaded and checked against their SHA-256 by
+`bench/fetch_matrices.jl` into `~/ResearchData/KrylovPseudospectra_Data/matrices`. `bench/mm_cache/`
+was removed on 2026-12-17 (it is in the history); `bench/results/`, whose `*certified*` files were
+produced by the old code through the false assembly (σ11σ22/(σ11+σ22+max γ) with no hypothesis
+check) and are not certificates, is no longer in the tree.
+
+No run uses an environment or an output directory under `~/scratch` or a session scratchpad: the
+environments are `bench/`, `bench/bz/`, `bench/fpsweep/` and `paper/`, committed with their
+manifests, and a run is started with `wrun` from a clean, committed tree (`PIPELINE`).
