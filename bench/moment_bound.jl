@@ -23,22 +23,20 @@
 # of eq:mincert without rounding; and from the certificate saved by effective_frame.jl: gbar (the
 # certified ḡ), the least of its trace bounds and the least of its interpolation bounds.
 #
-# Input: the frames effective_frame.<op>.qr.N*.<host>.jld2 in PSOUT/reach/frames (the frames of
-# tab:gbar). Output, in PSOUT/moment_bound:
-#   data/moment_bound.<host>.tsv    one row per frame
-#   logs/moment_bound.<host>.log    provenance, the medians per operator, the wall time
+# Input: the frames of tab:gbar, those named in the column `frame` of the latest effective_frame
+# records <op>.qr (and their tags) for this host (datadir.jl, input_records), read from data/frames.
+# Record (datadir.jl): data/moment_bound.all.<commit>.<host>.tsv, one row per frame, every float
+# written in full; a frame already on record at this commit is not computed again. The medians per
+# operator go to standard output, which wrun keeps in the log.
 #
-#   JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=8 julia +1.12 --project=bench bench/moment_bound.jl [ops]
+#   wrun JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=8 bench/moment_bound.jl [ops]   (wrun --cmd 'julia +1.12 --project=bench')
 using CertifiedPseudospectra, LinearAlgebra, Printf, JLD2, Statistics
 include(joinpath(@__DIR__, "pseudospectra_ops.jl"))
 include(joinpath(@__DIR__, "datadir.jl"))
 BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "8")))
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
-const HOST = readchomp(`hostname -s`)
-const FRAMES = joinpath(PSOUT, "reach", "frames")
-const OUT = joinpath(PSOUT, "moment_bound")
-const OPS = length(ARGS) >= 1 ? split(ARGS[1], ",") :
+const OPS = length(ARGS) >= 1 ? String.(split(ARGS[1], ",")) :
     ["landau400", "qh1484", "convdiff_cheb200", "airy200", "davies200", "orrsom200", "rdb200",
      "kahan500", "olm1000", "nos3", "grcar500", "hatano2000", "rdb800l", "rdb2048"]
 const RMAX = 4
@@ -65,27 +63,30 @@ function moment_bounds(x::Vector{Float64}, rmax::Int)
     return bounds, amps
 end
 
+"The frame files of tab:gbar for `name`: the column `frame` of its effective_frame records, and those records."
+function gbar_frames(name)
+    recs = filter(r -> !occursin(".replay.", basename(r.file)), input_records("effective_frame", "$(name).qr"))
+    files = String[]
+    for r in recs, row in r.rows
+        f = row["frame"]
+        isempty(f) || push!(files, f)
+    end
+    return sort!(unique!(files)), [basename(r.file) for r in recs]
+end
+
 function main()
-    mkpath(joinpath(OUT, "data"))
-    mkpath(joinpath(OUT, "logs"))
-    commit = readchomp(`git -C $(@__DIR__) rev-parse --short HEAD`)
-    dirty = !isempty(readchomp(`git -C $(@__DIR__) status --porcelain --untracked-files=no`))
-    lg = open(joinpath(OUT, "logs", "$(SCRIPT).$(HOST).log"), "w")
-    say(s) = (println(s); println(lg, s); flush(lg))
-    say("# bench/$(SCRIPT).jl, CertifiedPseudospectra commit $(commit)$(dirty ? "+dirty" : ""), host $(HOST), " *
-        "Julia threads $(Threads.nthreads()), BLAS threads $(BLAS.get_num_threads()), " *
-        "$(Libc.strftime("%Y-%m-%dT%H:%M:%S", time()))")
-    io = open(joinpath(OUT, "data", "$(SCRIPT).$(HOST).tsv"), "w")
-    println(io, join(vcat(["operator", "n", "N", "R", "dimQ", "Nlist", "normG22", "gbar",
-        "trace_cert", "interp_cert", "trace_f"], ["mom$r" for r in 1:RMAX],
-        ["amp$r" for r in 1:RMAX], ["frame_file"]), '\t'))
-    t0 = time()
+    inputs = Dict(name => gbar_frames(name) for name in OPS)
+    rec = start_record(SCRIPT, "all", vcat(["operator", "n", "N", "R", "dimQ", "Nlist", "normG22", "gbar",
+        "trace_cert", "interp_cert", "trace_f"], ["mom$r" for r in 1:RMAX], ["amp$r" for r in 1:RMAX],
+        ["frame"]); operators = join(OPS, ","), RMAX,
+        inputs = join(sort!(unique!(reduce(vcat, [v[2] for v in values(inputs)]; init = String[]))), ","))
+    done = Set(last.(recorded_keys(rec.file, "operator", "frame")))
     for name in OPS
-        o = ps_operator(String(name))
+        files = filter(f -> !(f in done), inputs[name][1])
+        isempty(inputs[name][1]) && (println("$(name): no frames"); continue)
+        o = ps_operator(name)
         A = Matrix(o.A)
         n = size(A, 1)
-        files = sort(filter(f -> startswith(f, "effective_frame.$(name).qr.N") &&
-            endswith(f, ".$(HOST).jld2"), readdir(FRAMES)))
         rows = NamedTuple[]
         for f in files
             d = jldopen(joinpath(FRAMES, f), "r") do h
@@ -106,23 +107,19 @@ function main()
                 tc = isempty(d.gt) ? NaN : minimum(d.gt), ic = isempty(d.gi) ? NaN : minimum(d.gi),
                 trace_f, mb, amp, f)
             push!(rows, row)
-            println(io, join(vcat([name, n, d.N, @sprintf("%.17g", d.R), k, n - k],
-                [@sprintf("%.17g", v) for v in (s[1], d.gbar, row.tc, row.ic, trace_f)],
-                [@sprintf("%.17g", v) for v in mb], [@sprintf("%.6g", v) for v in amp], [f]), '\t'))
-            flush(io)
+            append_row(rec, vcat(Any[name, n, d.N, d.R, k, n - k, s[1], d.gbar, row.tc, row.ic, trace_f],
+                mb, amp, [f]))
         end
-        isempty(rows) && (say("$(name): no frames"); continue)
+        isempty(rows) && (println("$(name): all frames on record"); continue)
         rat(v) = [r.g22 > 0 ? v(r) / r.g22 : NaN for r in rows]
         med(v) = median(filter(!isnan, rat(v)))
         best_mom = r -> minimum(r.mb)
-        say(@sprintf("%-17s frames %4d  median ratio to ‖G22‖: gbar %.4f  trace_f %.4f  mom1 %.4f  mom2 %.4f  mom3 %.4f  mom4 %.4f  min(mom) %.4f  min(trace_f,mom) %.4f  | max amp4 %.3g",
+        println(@sprintf("%-17s frames %4d  median ratio to ‖G22‖: gbar %.4f  trace_f %.4f  mom1 %.4f  mom2 %.4f  mom3 %.4f  mom4 %.4f  min(mom) %.4f  min(trace_f,mom) %.4f  | max amp4 %.3g",
             name, length(rows), med(r -> r.gbar), med(r -> r.trace_f), med(r -> r.mb[1]),
             med(r -> r.mb[2]), med(r -> r.mb[3]), med(r -> r.mb[4]), med(best_mom),
             med(r -> min(r.trace_f, best_mom(r))), maximum(r.amp[end] for r in rows)))
     end
-    close(io)
-    say(@sprintf("# wall time %.1f s", time() - t0))
-    close(lg)
+    println("record ", rec.file)
 end
 
 main()
