@@ -1,0 +1,29 @@
+# The order the drivers of the paper's numerics must run in, and what each produces.
+#
+#   driver                         : output, output, ...
+#
+# Every output goes into ~/ResearchData/KrylovPseudospectra_Data/numerics (or $PSOUT), named after
+# the driver, the configuration, the commit and the host (bench/datadir.jl): records in data/,
+# frames in data/frames/, figures in images/, the logs of wrun in logs/. A driver that reads
+# another one's output takes its latest record for this host and names it in its header. A record
+# already on file at the same commit and host is continued, not recomputed.
+# production.sh runs this list with the configurations of the paper, on one machine, from one
+# commit with a clean tree.
+#
+# Rules that keep it true:
+#   - every entry is runnable from a fresh clone, in this order, with the dataset directory empty
+#     apart from the matrices, which bench/fetch_matrices.jl downloads and checks
+#   - nothing here depends on a file that exists only on one machine
+#
+bench/fetch_matrices.jl        : ../matrices/<name>.mtx (Matrix Market and SuiteSparse, SHA-256 checked)
+bench/reach_diagnostic.jl      : data/reach_diagnostic.all.<commit>.<host>.tsv
+bench/frame_exact_sv.jl        : data/frame_exact_sv.<op>.<commit>.<host>.tsv
+bench/ideal_sides.jl           : data/ideal_sides.<op>.<commit>.<host>.tsv
+bench/effective_frame.jl       : data/effective_frame.<op>.<method>[.sampled.s<i>of<S>].<commit>.<host>.tsv, data/frames/effective_frame.<op>.<method>.N<N>.<commit>.<host>.jld2
+bench/certify_feasible.jl      : data/certify_feasible.<op>.qr[.sampled.s<i>of<S>].<commit>.<host>.tsv, data/frames/certify_feasible.<op>.qr.N<N>.<commit>.<host>.jld2
+bench/paper_maps.jl            : data/paper_maps.<op>.N<N>.<commit>.<host>.{tsv,jls}, images/paper_maps.map_<op>.N<N>.<commit>.<host>.{pdf,png}
+bench/moment_bound.jl          : data/moment_bound.all.<commit>.<host>.tsv
+bench/sigma11_bounds.jl        : data/sigma11_bounds.{raw,frames}[.cases|.timing].<commit>.<host>.tsv (needs a BallArithmetic after 0.4.1)
+bench/bz/exp5_bz.jl            : data/exp5_bz.k<KE>.xi<xi>[.discs].<commit>.<host>.tsv, data/frames/exp5_bz.k<KE>.xi<xi>.N<N>.<commit>.<host>.jld2
+bench/bz/paper_map_bz.jl       : data/paper_map_bz.k<KE>.xi<xi>.N<N>.<commit>.<host>.{tsv,jls}, ../bz/L_<KE>.jls (the assembled Ulam matrix, written when not already cached; exp5_bz.jl reads it)
+bench/draw_bz_map.jl           : images/draw_bz_map.<name>.<commit>.<host>.{pdf,png,txt}

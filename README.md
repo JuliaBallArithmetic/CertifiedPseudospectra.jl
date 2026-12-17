@@ -109,6 +109,12 @@ julia --project=. -e "using Pkg; Pkg.test()"
 julia --project=. -t 8 test/runtests.jl       # the sweep runs on the threads
 ```
 
+## The numerics of the paper
+
+`PIPELINE` lists the drivers of the numerics section in the order they run and what each writes;
+`./production.sh` runs them with the configurations of the paper, from a clean tree, through `wrun`.
+`bench/README.md` describes the drivers and the dataset layout.
+
 ## Citing
 
 If you use the package, cite the paper of the layer you use (`CITATION.cff` lists them):
