@@ -208,7 +208,7 @@ version = "1.18.8+1"
 deps = ["BallArithmetic", "IntervalArithmetic", "JLD2", "LinearAlgebra", "Random", "SparseArrays"]
 path = ".."
 uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
-version = "0.1.1"
+version = "0.2.0"
 weakdeps = ["Distributed"]
 
     [deps.CertifiedPseudospectra.extensions]

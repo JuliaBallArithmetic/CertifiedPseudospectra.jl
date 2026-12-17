@@ -1,6 +1,6 @@
 name = "CertifiedPseudospectra"
 uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
-version = "0.1.1"
+version = "0.2.0"
 authors = ["Isaia Nisoli <nisoli@im.ufrj.br>"]
 
 [deps]
@@ -18,7 +18,7 @@ Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
 DistributedExt = "Distributed"
 
 [compat]
-BallArithmetic = "0.4"
+BallArithmetic = "0.4.2"
 Distributed = "1.11"
 IntervalArithmetic = "1.0.9"
 JLD2 = "0.6"
