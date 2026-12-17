@@ -31,8 +31,6 @@ version = "1.11.0"
 [[deps.BallArithmetic]]
 deps = ["Combinatorics", "GenericLinearAlgebra", "GenericSchur", "LinearAlgebra", "MacroTools", "MatrixEquations", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
 git-tree-sha1 = "ece1265c673ab4273d48272f7d169d7ec85e9bfb"
-repo-rev = "87d35fca427914b57773e2fc7967b92a7bcdfffb"
-repo-url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl"
 uuid = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
 version = "0.4.2"
 
