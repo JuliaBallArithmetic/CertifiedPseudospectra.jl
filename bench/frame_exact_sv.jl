@@ -25,10 +25,9 @@ for name in (isempty(ARGS) ? ["davies200", "landau400", "olm1000", "qh1484"] : S
     A = Matrix(o.A)
     n = size(A, 1)
     T = eltype(A) <: Complex ? ComplexF64 : Float64
-    E = eigen(A)
+    E, F = one_blas_thread(() -> (eigen(A), svd(A)))
     ord = sortperm(abs.(E.values); rev = true)
     lam = abs.(E.values[ord])
-    F = svd(A)
     s = F.S
     gaps = [N for N in 1:(n ÷ 4) if lam[N] > lam[N + 1] * (1 + 1e-9)]
     picks = unique(gaps[round.(Int, range(1, length(gaps); length = min(6, length(gaps))))])

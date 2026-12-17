@@ -35,8 +35,7 @@ for name in names
     t = @elapsed begin
         A = Matrix(ps_operator(name).A)
         n = size(A, 1)
-        lam = sort(abs.(eigvals(A)); rev = true)
-        s = svdvals(A)
+        lam, s = one_blas_thread(() -> (sort(abs.(eigvals(A)); rev = true), svdvals(A)))
     end
     rows = Vector{Any}[]
     for N in 1:(n - 1)

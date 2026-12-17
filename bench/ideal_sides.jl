@@ -50,10 +50,9 @@ for nm in names
     name = String(nm)
     A = Matrix(ps_operator(name).A)
     n = size(A, 1)
-    E = eigen(A)
+    E, F = one_blas_thread(() -> (eigen(A), svd(A)))
     ord = sortperm(abs.(E.values); rev = true)
     lam = abs.(E.values[ord])
-    F = svd(A)
     s = F.S
     gapN = [N for N in 1:(n ÷ 4) if lam[N] > lam[N + 1] * (1 + 1e-9)]
     if n > 1000

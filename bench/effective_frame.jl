@@ -68,8 +68,7 @@ for nm in names
     op = LinOp(o.A)
     A = Matrix(o.A)
     n = size(A, 1)
-    lam = sort(abs.(eigvals(A)); rev = true)
-    s = svdvals(A)
+    lam, s = one_blas_thread(() -> (sort(abs.(eigvals(A)); rev = true), svdvals(A)))
     config = "$(name).$(method)$(tag)"
     prevrows = REPLAY ? let prev = input_record(SCRIPT, config)
         Dict(parse(Int, d["N"]) => d for d in prev.rows if d["status"] != "error")

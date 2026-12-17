@@ -46,7 +46,7 @@ Amul, Aadj, op, oi = bz_linop(L, l)
 η = oi.eta_rel
 dense = k <= DENSEMAX
 lam = if dense
-    λ = eigvals(dense_A(L, l))
+    λ = one_blas_thread(() -> eigvals(dense_A(L, l)))
     λ[sortperm(abs.(λ); rev = true)]
 else
     RP._ritz_leading(Amul, k, Float64; L = LRITZ)

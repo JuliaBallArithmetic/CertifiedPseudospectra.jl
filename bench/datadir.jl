@@ -18,7 +18,7 @@
 #
 # The matrices of Matrix Market and SuiteSparse are read from MATDIR,
 # ~/ResearchData/KrylovPseudospectra_Data/matrices, where bench/fetch_matrices.jl puts them.
-using CertifiedPseudospectra, CertifiedRecords
+using CertifiedPseudospectra, CertifiedRecords, LinearAlgebra
 
 const DATAROOT = get(ENV, "PSOUT", joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "numerics"))
 const DATA = joinpath(DATAROOT, "data")
@@ -55,6 +55,28 @@ end
 
 "Append `row`, then the seconds since the start of the run and the environment of `rec`."
 append_row(rec, row) = append_record(rec.file, vcat(collect(row), [round(time() - rec.t0; digits = 1), rec.environment]))
+
+"""
+    one_blas_thread(f) -> f()
+
+`f()` with BLAS on one thread, the number of threads restored afterwards. The drivers take their
+radii (R = sqrt(|λ_N||λ_{N+1}|), and with them the gaps N) and the dense singular values from the
+dense eigenvalues and SVD of A, and LAPACK returns different doubles at different numbers of BLAS
+threads: on nighthawk, at 1, 2, 4 and 64 threads, only kahan500, hatano2000 and rdb200 of the
+fourteen operators tried gave the same eigenvalues at every number of threads by both eigvals and
+eigen, and davies200, airy200, grcar500 and qh1484 gave different numbers of gaps, while two runs at
+the same number of threads agreed bit for bit (bench/radii_determinism.jl, 2026-12-17). With one thread the radii no longer depend on the
+OPENBLAS_NUM_THREADS of the run; they still depend on the build of OpenBLAS and the machine.
+"""
+function one_blas_thread(f)
+    nt = BLAS.get_num_threads()
+    BLAS.set_num_threads(1)
+    try
+        return f()
+    finally
+        BLAS.set_num_threads(nt)
+    end
+end
 
 """
     input_record(script, config) -> (; file, header, rows)
