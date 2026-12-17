@@ -30,6 +30,7 @@
 
 using CertifiedPseudospectra
 using CairoMakie
+CairoMakie.activate!()        # headless: CairoMakie writes files and opens no window
 using LinearAlgebra
 using Printf
 import Serialization

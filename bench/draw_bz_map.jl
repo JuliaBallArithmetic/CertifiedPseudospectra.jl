@@ -10,6 +10,7 @@
 #                                                       (wrun --cmd 'julia +1.12 --project=bench')
 
 using CairoMakie
+CairoMakie.activate!()        # headless: CairoMakie writes files and opens no window
 using Printf
 import Serialization
 include(joinpath(@__DIR__, "datadir.jl"))
