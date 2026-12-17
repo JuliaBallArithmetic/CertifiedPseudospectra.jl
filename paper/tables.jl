@@ -267,7 +267,7 @@ for KE in (12, 16)
         push!(TEX["tab:bz"], latexrow([i == 1 ? "\$2^{$KE}\$" : "", math(x["N"]), math(sig(num(x["R"]), 3)),
             ok ? math(x["dimQ"]) : "---", ok ? math(sig(num(x["gbar"]), 3)) : "---",
             ok ? math(x["count"]) : "---", ok ? math(sig(num(x["max_disc_radius"]), 3)) : "---",
-            math(string(round(Int, num(x["t"]))))]))
+            math(string(round(Int, num(x["t"]), RoundNearestTiesAway)))]))
     end
 end
 
