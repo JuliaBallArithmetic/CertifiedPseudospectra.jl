@@ -19,7 +19,7 @@ src/twoblock.jl    §2 the two-block bound, contours, the self-adjoint corollari
 src/operator.jl    the operator and its rounding model (eq:roundA)
 src/couplings.jl   §3.3 the couplings (eq:gram) and the almost-orthonormal frame
 src/farblock.jl    §4 the far block: the sweep in floating point, certified afterwards
-src/frame.jl       §5.1, §5.3 the frame and the depth search (floating point)
+src/frame.jl       §5.1, §5.2 the frame and the depth search (floating point)
 src/splitting.jl   §5 the certified splitting and the entry points
 src/helper.jl      floating-point estimates of a run's parameters, before it is made
 ```

@@ -62,7 +62,7 @@ FarBlockCertificate
 certify_far_block
 ```
 
-## Building the frame, in floating point (§5.1, §5.3)
+## Building the frame, in floating point (§5.1, §5.2)
 
 ```@docs
 arnoldi
