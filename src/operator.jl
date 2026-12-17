@@ -5,10 +5,11 @@
 # for every y, where ‖A‖ is not assumed and is certified together with ‖G22‖ (prop:fpchecks).
 # We carry in addition an absolute term η_A,
 #     ‖fl(Ay) − Ay‖ ≤ ε_A ‖A‖ ‖y‖ + η_A,
-# which the paper does not have: Higham's bounds (3.11)-(3.12) that eq:roundA rests on assume no
-# underflow, and gradual underflow adds an absolute error of at most half the smallest subnormal
-# η per product. For a stored matrix we compute both constants; for a matrix-free operator the
-# user supplies ε_A (and η_A, default 0, which is the paper's model).
+# as the paper does in the paragraph on underflow after eq:epsP (stated there, not displayed):
+# Higham's bounds (3.11)-(3.12) that eq:roundA rests on assume no underflow, and gradual underflow
+# adds an absolute error of at most half the smallest subnormal η per product. For a stored matrix
+# we compute both constants; for a matrix-free operator the user supplies ε_A and η_A, and the
+# default η_A = 0 assumes that no underflow occurs inside the user's operator.
 #
 # For a stored matrix with at most w nonzeros in each row and in each column, every entry of fl(Ay)
 # is an inner product of length ≤ w, so |fl(Ay) − Ay| ≤ γ_w |A||y| + wη componentwise, and
@@ -124,7 +125,9 @@ end
 A matrix-free operator given by `x ↦ Amul(x)` and `x ↦ Aadj(x)` (vectors in, vectors out, applied
 column by column to blocks; they must be safe to call from several threads when the sweep is
 threaded). `epsA` is the constant of eq:roundA and must be supplied: it is an assumption on the
-implementation of the operator, not something the package can check. `T` defaults to the element
+implementation of the operator, not something the package can check. `etaA` is the absolute term
+for underflow, `‖fl(Ay) − Ay‖ ≤ ε_A‖A‖‖y‖ + η_A`, also an assumption on the implementation; the
+default `0` assumes that no underflow occurs inside the operator. `T` defaults to the element
 type of `Amul` applied to a real vector.
 """
 function LinOp(Amul, Aadj, n::Integer; epsA::Real, etaA::Real = 0.0, T = nothing)

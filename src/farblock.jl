@@ -44,7 +44,8 @@ end
 """
     etaP_up(n, k, T) -> η_P
 
-The absolute (underflow) term of the projector, not in the paper: the inner products of length n
+The absolute (underflow) term of the projector, stated in the paper's paragraph on underflow after
+eq:epsP but not displayed there: the inner products of length n
 of `fl(Q*y)` carry at most `nη` each (4nη complex), `k` of them, multiplied by `‖Q‖ ≤ √2`; the
 inner products of length k of `fl(Qt)` at most `kη` each, `n` of them; the subtraction is exact
 in the subnormal range.
@@ -66,7 +67,7 @@ Lemma lem:onestep: `‖fl(By) − By‖ ≤ ε_B ‖y‖ + η_B` for `B = P⊥AP
 `ε_B = ε_P√(γ2² + g²) + ε_A a(1+ε_P) + ε_P(√(γ1² + g²) + a(ε_P + ε_A(1+ε_P)))`, the larger of the
 constants for `B` and for `B*` (γ1 and γ2 exchanged), and
 `η_B = √(γ2²+g²)η_P + ε_A a η_P + η_A + ε_P(aη_P + ε_A aη_P + η_A) + η_P`, the absolute term
-(zero when η_A = η_P = 0, the paper's case).
+(zero when η_A = η_P = 0, the case the paper displays).
 """
 function onestep_up(a, g, γ1, γ2, εA, ηA, εP, ηP)
     hyp(x, y) = abs_up(complex(x, y))
