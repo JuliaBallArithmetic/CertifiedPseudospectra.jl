@@ -24,10 +24,12 @@ stamp() { date +%Y-%m-%dT%H:%M:%S%:z; }
 JB='julia +1.12 --project=bench --startup-file=no'
 JZ='julia +1.12 --project=bench/bz --startup-file=no'
 # run <config> <julia command> [KEY=VALUE ...] <driver> [args ...]
+# wrun takes a tag of [A-Za-z0-9._], so the commas of a configuration become _ in the log's name;
+# this log keeps the configuration as given.
 run() {
   local cfg=$1 cmd=$2; shift 2
   echo "$(stamp) start $cfg" >> "$RUN"
-  wrun --out "$PSOUT" --tag "$cfg.$COMMIT" --cmd "$cmd" PSOUT="$PSOUT" "$@" > /dev/null 2>&1
+  wrun --out "$PSOUT" --tag "${cfg//,/_}.$COMMIT" --cmd "$cmd" PSOUT="$PSOUT" "$@" > /dev/null 2>&1
   local status=$?   # before $(stamp), whose subshell would reset $? to 0
   echo "$(stamp) end   $cfg status $status" >> "$RUN"
   return $status
