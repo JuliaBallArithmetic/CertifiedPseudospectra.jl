@@ -62,7 +62,8 @@ ef qh1484 qr &
   run davies200.N30 "$JB" N=30 ZOOMR=2 NGZ=300 JULIA_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1 bench/paper_maps.jl davies200 ) &
 
 # experiments 3 and 4 on the sampled operators
-for spec in hatano2000:2 rdb2048:2 rdb5000:4; do
+# rdb5000 is not rerun: Table 4 keeps its run of October 2026 (34 radii, all shards ended)
+for spec in hatano2000:2 rdb2048:2; do
   op=${spec%%:*}; S=${spec##*:}
   ( for i in $(seq 0 $((S-1))); do
       run "$op.qr.sampled.s${i}of$S" "$JB" NSAMPLE=48 SHARD=$i/$S $R1 bench/effective_frame.jl "$op" qr &

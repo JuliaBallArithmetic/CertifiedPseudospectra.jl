@@ -17,4 +17,4 @@ CertifiedRecords = {rev = "1e49c4892c7e467b259d9dd8e7c8f78c09f931f3", url = "htt
 
 [compat]
 BallArithmetic = "0.4.2"
-RigorousInvariantMeasures = "0.4.0"
+RigorousInvariantMeasures = "0.4.1"

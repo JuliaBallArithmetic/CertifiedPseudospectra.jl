@@ -2,7 +2,7 @@
 
 julia_version = "1.12.7"
 manifest_format = "2.0"
-project_hash = "ea8fbe28e22066fc0b69f900d0768650252cf9f0"
+project_hash = "1752651784b36d8bdb1b48b7f0631c7978e7a138"
 
 [[deps.ArgTools]]
 uuid = "0dad84c5-d112-42e6-8d28-ef12dabb789f"
@@ -79,7 +79,7 @@ version = "1.0.3+0"
 deps = ["BallArithmetic", "IntervalArithmetic", "JLD2", "LinearAlgebra", "Random", "SparseArrays"]
 path = "../.."
 uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
-version = "0.1.1"
+version = "0.2.0"
 
     [deps.CertifiedPseudospectra.extensions]
     DistributedExt = "Distributed"
@@ -528,9 +528,9 @@ version = "1.7.2"
 
 [[deps.RigorousInvariantMeasures]]
 deps = ["Arpack", "BallArithmetic", "CertifiedPseudospectra", "FastRounding", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "SparseArrays", "StaticArrays", "TaylorSeries"]
-git-tree-sha1 = "11cdba76d3ac747cfa5a07335bc40ee708d49db6"
+git-tree-sha1 = "f2f706d5337f97feabc231ca719fbcdde37e3b33"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
-version = "0.4.0"
+version = "0.4.1"
 
     [deps.RigorousInvariantMeasures.extensions]
     ArbNumericsExt = "ArbNumerics"
