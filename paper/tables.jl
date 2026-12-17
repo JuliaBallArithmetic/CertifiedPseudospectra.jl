@@ -84,8 +84,10 @@ writes one record per configuration: the rows of all `configs`.
 """
 function rows_one(script, configs)
     SOURCE != "october" && return reduce(vcat, [rows(script, c) for c in configs])
+    f = joinpath(OCTOBER, "reach", "$script.nighthawk.csv")
+    isfile(f) || return Dict{String,String}[]      # a partial directory (OCTOBER of a test run)
     push!(READ, "$script.nighthawk.csv")
-    return read_csv(joinpath(OCTOBER, "reach", "$script.nighthawk.csv"))
+    return read_csv(f)
 end
 
 num(x) = x == "" ? NaN : parse(Float64, x)
@@ -213,6 +215,7 @@ let F = rows_one("frame_exact_sv", ["davies200", "landau400", "olm1000", "qh1484
     end
     TEX["tab:framesv"] = String[]
     for (op, N, ks) in FRAMESV
+        any(x -> x["operator"] == op, F) || (println(op, ": no rows"); continue)
         sel(fr) = only(filter(x -> x["operator"] == op && x["N"] == string(N) && x["ks"] == string(ks) &&
                                    x["frame"] == fr, F))
         g, e = sel("gkl"), sel("exactsv")
