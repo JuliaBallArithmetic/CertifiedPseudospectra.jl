@@ -16,22 +16,25 @@
 # N <= 16 and m more spread geometrically up to n/2; SHARD=i/S keeps every S-th of those starting
 # at the i-th (0-based). The output file is tagged accordingly.
 #
+# Record (datadir.jl): data/effective_frame.<op>.<method>[<tag>].<commit>.<host>.tsv, one row per
+# radius, every float written in full; ḡ, γ1, γ2 are certified upper bounds, ‖G22‖ and the floor
+# σ_{2 dimQ+1}(A) are floating point. A radius on record at this commit is not computed again.
 # The frame reported at each radius is saved with save_certificate.jl to
-# frames/effective_frame.<op>.<method>.N<N>.<host>.jld2. With REPLAY=1 the search is skipped: the
-# radii and ks are read back from this script's own earlier output (same tag) and only the frame
-# reported there is rebuilt, certified and saved, the numbers going to a file tagged .replay.
+# data/frames/effective_frame.<op>.<method>.N<N>.<commit>.<host>.jld2, which names the record. With
+# REPLAY=1 the search is skipped: the radii and ks are read back from the latest record of this
+# script with the same tag, and only the frame reported there is rebuilt, certified and saved, the
+# numbers going to the record tagged .replay.
 #
-#   JULIA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=8 julia --project=bench bench/effective_frame.jl names [method]
-#   NSAMPLE=48 SHARD=0/4 ... julia --project=bench bench/effective_frame.jl rdb5000
-using CertifiedPseudospectra, LinearAlgebra, Printf
+#   wrun JULIA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 bench/effective_frame.jl names [method]
+#   wrun --tag rdb5000.s0of4 NSAMPLE=48 SHARD=0/4 ... bench/effective_frame.jl rdb5000
+#                                                       (wrun --cmd 'julia +1.12 --project=bench')
+using LinearAlgebra, Printf
 include(joinpath(@__DIR__, "pseudospectra_ops.jl"))
 include(joinpath(@__DIR__, "datadir.jl"))
 include(joinpath(@__DIR__, "save_certificate.jl"))
-BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "8")))
+BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", string(BLAS.get_num_threads()))))
 
-const HOST = readchomp(`hostname -s`)
-const OUT = joinpath(PSOUT, "reach")
-mkpath(OUT)
+const SCRIPT = splitext(basename(@__FILE__))[1]
 names = split(ARGS[1], ",")
 method = length(ARGS) >= 2 ? Symbol(ARGS[2]) : :qr
 DENSE_MAX = 2048
@@ -40,7 +43,6 @@ SHARD = get(ENV, "SHARD", "")
 shard_i, shard_S = isempty(SHARD) ? (0, 1) : parse.(Int, split(SHARD, "/"))
 tag = (NSAMPLE > 0 ? ".sampled" : "") * (shard_S > 1 ? ".s$(shard_i)of$(shard_S)" : "")
 REPLAY = get(ENV, "REPLAY", "0") == "1"
-const FRAMES = joinpath(OUT, "frames")
 
 function evaluate(o, op, A, s, n, R, ks)
     tf = @elapsed ((Q, _) = two_sided_frame(o.matvec, o.adjoint, n, R; ks, Leig = 200,
@@ -68,14 +70,16 @@ for nm in names
     n = size(A, 1)
     lam = sort(abs.(eigvals(A)); rev = true)
     s = svdvals(A)
-    prevrows = REPLAY ? let ls = readlines(joinpath(OUT, "effective_frame.$(name).$(method)$(tag).$(HOST).csv"))
-        h = split(ls[1], ',')
-        Dict(parse(Int, d["N"]) => d for d in (Dict(zip(h, split(x, ','))) for x in ls[2:end])
-             if d["status"] != "error")
+    config = "$(name).$(method)$(tag)"
+    prevrows = REPLAY ? let prev = input_record(SCRIPT, config)
+        Dict(parse(Int, d["N"]) => d for d in prev.rows if d["status"] != "error")
     end : nothing
-    io = open(joinpath(OUT, "effective_frame.$(name).$(method)$(tag)$(REPLAY ? ".replay" : "").$(HOST).csv"), "w")
-    println(io, "operator,n,method,N,R,K,dmin,status,nevals,ks,dimQ,gbar,gbar1,floor,normG22,",
-        "gamma1,gamma2,dimQ0,gbar0,t,error")
+    rec = start_record(SCRIPT, config * (REPLAY ? ".replay" : ""), ["operator", "n", "method", "N", "R",
+        "K", "dmin", "status", "nevals", "ks", "dimQ", "gbar", "gbar1", "floor", "normG22", "gamma1",
+        "gamma2", "dimQ0", "gbar0", "t", "error", "frame"]; operator = name, method, NSAMPLE, SHARD,
+        REPLAY, order = 8, Leig = 200, compression = "none",
+        replayed = REPLAY ? latest_record(DATA, "$SCRIPT.$config") : "")
+    done = Set(first.(recorded_keys(rec.file, "N")))
     gapN = [N for N in 1:(n - 1) if lam[N] > lam[N + 1] * (1 + 1e-9)]
     if NSAMPLE > 0
         upper = [N for N in gapN if 16 < N < n ÷ 2]
@@ -91,7 +95,8 @@ for nm in names
         dmin = j === nothing ? -1 : max(cld(j - 1, 2), 0)
         ksmax = (n ÷ 2 - N) ÷ 2
         ksmax >= 0 || continue
-        line = try
+        string(N) in done && continue
+        row = try
             cache = Dict{Int, Any}()
             f(ks) = get!(() -> evaluate(o, op, A, s, n, R, ks), cache, ks)
             r0 = f(0)
@@ -121,20 +126,18 @@ for nm in names
                 end
             end
             b = best
-            b.sc === nothing || save_certificate(joinpath(FRAMES,
-                    "effective_frame.$(name).$(method).N$(N).$(HOST).jld2"), b.sc, op; R,
-                script = "bench/effective_frame.jl", operator = name, N, ks = b.ks, method,
-                status, normG22_dense = b.g22)
-            @sprintf("%s,%d,%s,%d,%.17g,%d,%d,%s,%d,%d,%d,%.17g,%.17g,%.17g,%.17g,%.6g,%.6g,%d,%.17g,%.2f,",
-                name, n, method, N, R, K, dmin, status, length(cache), b.ks, b.d, b.gbar, b.gbar1,
-                b.floor, b.g22, b.γ1, b.γ2, r0.d, r0.gbar, sum(v.t for v in values(cache)))
+            framefile = b.sc === nothing ? "" : basename(save_certificate(joinpath(FRAMES,
+                    "effective_frame.$(name).$(method).N$(N).$(package_commit()).$(HOST).jld2"), b.sc, op;
+                R, script = "bench/effective_frame.jl", operator = name, N, ks = b.ks, method,
+                status, normG22_dense = b.g22, record = basename(rec.file)))
+            Any[name, n, method, N, R, K, dmin, status, length(cache), b.ks, b.d, b.gbar, b.gbar1,
+                b.floor, b.g22, b.γ1, b.γ2, r0.d, r0.gbar, round(sum(v.t for v in values(cache)); digits = 2),
+                "", framefile]
         catch err
-            @sprintf("%s,%d,%s,%d,%.17g,%d,%d,error,,,,,,,,,,,,,%s", name, n, method, N, R, K, dmin,
-                replace(sprint(showerror, err)[1:min(end, 80)], "," => ";", "\n" => " "))
+            Any[name, n, method, N, R, K, dmin, "error", "", "", "", "", "", "", "", "", "", "", "", "",
+                replace(first(sprint(showerror, err), 200), "\t" => " ", "\n" => " "), ""]
         end
-        println(io, line)
-        flush(io)
+        append_row(rec, row)
     end
-    close(io)
-    @printf("%s (%s) done\n", name, method)
+    @printf("%s (%s) done, record %s\n", name, method, rec.file)
 end

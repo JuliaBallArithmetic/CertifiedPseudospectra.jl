@@ -64,3 +64,23 @@ function input_record(script::AbstractString, config::AbstractString)
     header, rows = read_record(file)
     return (; file, header, rows)
 end
+
+"""
+    input_records(script, config_prefix) -> Vector of (; file, header, rows)
+
+The latest record (`latest_record`) of every configuration of `script` on this host whose name is
+`config_prefix` or starts with `config_prefix.`, in the order of the configurations' names: for a
+driver that reads every shard and tag of another one.
+"""
+function input_records(script::AbstractString, config_prefix::AbstractString)
+    pre = "$script.$config_prefix"
+    configs = Set{String}()
+    for f in readdir(DATA)
+        (startswith(f, pre * ".") && endswith(f, ".$HOST.tsv")) || continue
+        parts = split(f[ncodeunits(script) + 2:end - ncodeunits(".$HOST.tsv")], '.')
+        length(parts) >= 2 || continue
+        cfg = join(parts[1:end-1], '.')            # the last part is the commit
+        (cfg == config_prefix || startswith(cfg, config_prefix * ".")) && push!(configs, cfg)
+    end
+    return [input_record(script, c) for c in sort!(collect(configs))]
+end
