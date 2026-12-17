@@ -69,6 +69,7 @@ function rows(script, prefix)
         return reduce(vcat, [r.rows for r in recs]; init = Dict{String,String}[])
     end
     dir = joinpath(OCTOBER, script == "exp5_bz" ? "bz_exp5" : "reach")
+    isdir(dir) || return Dict{String,String}[]
     fs = sort(filter(f -> (f == "$script.$prefix.nighthawk.csv" ||
                            startswith(f, "$script.$prefix.") && endswith(f, ".nighthawk.csv")) &&
                           !endswith(f, ".discs.nighthawk.csv"), readdir(dir)))
