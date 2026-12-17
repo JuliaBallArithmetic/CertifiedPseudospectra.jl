@@ -37,15 +37,18 @@ record_path(script::AbstractString, config::AbstractString) =
     joinpath(DATA, "$script.$config.$(package_commit()).$HOST.tsv")
 
 """
-    start_record(script, config, columns; params...) -> (; file, environment, t0, created)
+    start_record(script, config, columns; path = "bench/<script>.jl", params...)
+        -> (; file, environment, t0, created)
 
-Open the record of `script` for `config` (`record_path`), with the header of run_header and the
-`columns` followed by `seconds` and `environment`, unless it exists already, in which case it is
-continued; copy the Manifest of the run beside it. `t0` is the start of the run, for `seconds`.
+Open the record of `script` for `config` (`record_path`), with the header of run_header, which
+names the driver by `path`, and the `columns` followed by `seconds` and `environment`, unless it
+exists already, in which case it is continued; copy the Manifest of the run beside it. `t0` is the
+start of the run, for `seconds`.
 """
-function start_record(script::AbstractString, config::AbstractString, columns; params...)
+function start_record(script::AbstractString, config::AbstractString, columns;
+                      path::AbstractString = "bench/$script.jl", params...)
     file = record_path(script, config)
-    created = open_record(file, run_header(CertifiedPseudospectra, "bench/$script.jl"; params...),
+    created = open_record(file, run_header(CertifiedPseudospectra, path; params...),
                           vcat(collect(columns), ["seconds", "environment"]))
     return (; file, environment = save_environment(file), t0 = time(), created)
 end
