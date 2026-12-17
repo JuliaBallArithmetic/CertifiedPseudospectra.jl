@@ -47,8 +47,8 @@ Conventions of the code:
 | `src/operator.jl` | `eq:roundA`: the operator and its rounding model |
 | `src/couplings.jl` | §3.3 `eq:gram`; §2.5 `eq:alpha`; the pencil and the factors of `prop:almostortho` |
 | `src/farblock.jl` | §4 `eq:mincert`, `eq:interp`, `eq:interpt`, `prop:ladder`, `eq:sweep`, §4.3 `sec:fpsweep` (`eq:epsP`, `eq:normbound`, `lem:onestep`, `eq:FI`, `eq:Ft`, `eq:FIt`, `prop:fpchecks`, `rem:impl`, `alg:fpsweep`) |
-| `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos` (floating point) |
-| `src/splitting.jl` | §3.2 `sec:vbd` (σ11 and the inclusions); §3.2 `lem:homotopy`, `eq:etaalpha`; §5 (opening), `cor:agree`, the gap (`prop:count`, count one); `prop:projector`; the self-adjoint pipeline; entry points |
+| `src/frame.jl` | §5.1 `def:Q`, §5.2 `sec:depth`, `lanczos_frame` (floating point) |
+| `src/splitting.jl` | §3.2 `sec:compression` (σ11 and the inclusions); §3.2 `lem:homotopy`, `eq:etaalpha`; §5 (opening), `cor:agree`, the gap (`prop:count`, count one); `prop:projector`; the self-adjoint pipeline; entry points |
 | `src/helper.jl` | uncertified floating-point estimates of a run's parameters (radius, frame size, order of the sweep); nothing certified calls it; not in the paper |
 
 ## §2 The two-block bound (`src/twoblock.jl`, `src/splitting.jl`, `src/couplings.jl`)
@@ -59,7 +59,7 @@ Conventions of the code:
 | `thm:assembly`, `eq:assembly` | `assembly_floor(σ11, σ22, γ1, γ2)` | returns `(0, false)` unless `σ11σ22 − γ1γ2 > 0` is certified (product of lower bounds rounded down, product of upper bounds rounded up); γ1, γ2 separate |
 | `rem:counterexample` | test `rem:counterexample` in `test/runtests.jl` | `[1 1; 1 1]`, `e1`, `z = 0` and `[1 1; 1 0]`, `e1`, `z = φ` give no bound |
 | `prop:blockdom`, `eq:blockdom` | `blockdom_floor` | `τ = max(γ1/σ11, γ2/σ22)`; `resolvent_floor` reports it separately and takes the larger of the two valid floors |
-| `eq:farshort` | `farshort_lo(z, ḡ)`, `sigma22_lo(sc, z)` | |
+| `lem:far`, `eq:farshort` | `farshort_lo(z, ḡ)`, `sigma22_lo(sc, z)` | |
 | `prop:complete`, `eq:incl` | `inclusion_delta`, `pseudospectrum_outside(sc, ε, R)`; pointwise `resolvent_floor`, `pseudospectrum_outside(sc, z)` | δ uses a lower bound of `R − ḡ`, δ being increasing in it |
 | `prop:count` | `check_circle`, `count_disc`, `count_exterior`, `count_union`, `union_boundary_arcs` | `D ∪ Γ ⊆ {|z| > ḡ}` is checked (`region_ok`). The count of G11 is read off the inclusions of `verifyeigall` on the midpoint of G (`inclusion_discs`; `eigencount_in_disc`, `eigencount_outside`) and transferred to G11 by `lem:homotopy` (`_transfers`). For a union of discs only the arcs of each circle that can lie on the boundary of the union are checked; skipped arcs are strictly inside another disc with a margin far above the rounding of the geometry; a pair of discs neither certified overlapping nor certified apart makes the call fail |
 | `rem:cover` | `_check_arcs` (called by `check_circle`) | arcs between samples get `h = rΔθ/2` plus `δ = 8u(|c| + r)` for the error of the computed sample point; every initial sample is tested first with no margin; failing arcs are bisected; `reason` is `:point_fails`, `:maxdepth` or `:not_refinable`, the three outcomes of the remark. Default `maxdepth = 6`; `bench/certify_feasible.jl` passes 64, the cap of `sec:numerics` |
@@ -69,7 +69,7 @@ Conventions of the code:
 | `rem:projcontour` | not code | the test `prop:projector` in `test/runtests.jl` sweeps the radius from the one `certify_exterior` returns to the largest the hypothesis allows |
 | `cor:selfadj` | `selfadj_enclosure`, `selfadj_count`, `eig_intervals`, `coupling_hermitian`, `certify_selfadjoint` | (i) as a union of intervals with the quadratic radii `ρ±`; (ii) counts on `[x1, x2]`, negative side through `−A`; γ̄ = min(γ1, γ2) (both bound the same number for `A = A*`). `eig_intervals`: components of the `verifyeigall` inclusions of Ĝ, each surrounded by a circle on which `σ11 > etaG` is certified, so that `lem:homotopy` gives the count of G11 |
 | `cor:weyl` | `weyl_pairing` | ordered eigenvalues of G11 located by cumulative counts of disjoint intervals; the radius used is `γ̄`, not the sharper `2γ̄²/(δ_i + (δ_i² + 4γ̄²)^{1/2})` of the corollary (see "Not done") |
-| `rem:lanczos` | `lanczos_frame`, `certify_selfadjoint` | the frame is not re-orthonormalised; γ̄ comes from the Gram bound on the frame computed |
+| (Remark `rem:lanczos` until 2026-12-11, no longer in the paper) | `lanczos_frame`, `certify_selfadjoint` | the frame is not re-orthonormalised; γ̄ comes from the Gram bound on the frame computed |
 | `eq:ress`, `prop:essfloor` | not code | |
 | `sec:almostortho`, `eq:alpha` | `frame_alpha` | `α` = `upper_bound_L2_opnorm(Mq − I; svd = true)`, the least of several bounds as the paper says; `frame_data` throws unless `α < 1` |
 | `prop:almostortho`, `eq:alphacond` | `isometry_bounds`, `sigma11_lo` | `σ11 = σ̃11/(1 + α)`, `γ_i/√(1 − α)`; `assembly_floor` applied to these is `eq:alphacond`, the two factors multiplying to `(1+α)/(1−α)` |
@@ -93,10 +93,10 @@ BallArithmetic's `:miyajima2014_thm10_weyl`; its implementation was not checked 
 
 | label | code | notes |
 |---|---|---|
-| `sec:vbd` (σ11) | `sigma11_lo(sc, z)` | one `svd_lower_bound_sigma_min` of the ball pencil `G − zM`, `G ⊇ Q*AQ`, `M ⊇ Q*Q`, per `z`, divided by `1 + α` (`prop:almostortho`); `method = :svd` is the only method |
-| `sec:vbd` (the counts) | `certify_split(...; compression = :full)`, `_comps`, `_has_counts` | `verifyeigall` on the midpoint of G made complex (`_complex_ball`), at its default: Theorem 2.2 of Rump (2022), falling back to the Schur frame with the recursion of step 6 (`:rump2022aschurstep6`); `inclusion_discs` returns Theorem 2.2's discs when the spectrum is covered and the Gershgorin discs of the transformed matrix otherwise. Components by `overlap_components`, hulls by `ball_hull` |
+| `sec:compression` (σ11) | `sigma11_lo(sc, z)` | one `svd_lower_bound_sigma_min` of the ball pencil `G − zM`, `G ⊇ Q*AQ`, `M ⊇ Q*Q`, per `z`, divided by `1 + α` (`prop:almostortho`); `method = :svd` is the only method |
+| `sec:compression` (the counts) | `certify_split(...; compression = :full)`, `_comps`, `_has_counts` | `verifyeigall` on the midpoint of G made complex (`_complex_ball`), at its default: Theorem 2.2 of Rump (2022), falling back to the Schur frame with the recursion of step 6 (`:rump2022aschurstep6`); `inclusion_discs` returns Theorem 2.2's discs when the spectrum is covered and the Gershgorin discs of the transformed matrix otherwise. Components by `overlap_components`, hulls by `ball_hull` |
 | `lem:homotopy`, `eq:etaalpha` | `certify_split` (`etaG`), `_transfers`, `_transfer_circle` | `etaG = η_α + ρ`, `η_α` with `‖G‖` by `upper_bound_L2_opnorm(G; svd = true)`, `ρ` by the same on `rad(G)`; a count read off Ĝ is used only where the cover's `minσ11 > etaG` |
-| `sec:transport`, `rem:vbdcond` | not code | the block-diagonalising route the remark describes is not in the package |
+| `rem:vbdcond` | not code | the block-diagonalising route the remark describes is not in the package |
 
 ### §3.3 The couplings (`src/couplings.jl`)
 
@@ -140,6 +140,7 @@ Float64 discs that contain them (`_ball64`). Test: `test/test_generic_precision.
 | `eq:interp` | `I_up(S, εB, ηB)`, `check_iI` | from the first vectors of the chains |
 | `eq:interpt` | `I_up(S, t, εB, ηB, g)`, in `certify_far_block` (`gbar_interp_order`) | column sums and accumulated row sums at every order of the chain (`N1s`, `Ninfs`) |
 | `eq:mincert` | `certify_far_block` | the least `ḡ` over the trace half and the interpolation half at every order (`passed`, `tpass`) |
+| `rem:powerHS` | not code | |
 | `rem:ballfails` | `trace_sweep` | no enclosure is propagated through the sweep |
 | `eq:roundA` | `LinOp` fields `epsA`, `etaA` | stored: `ε_A = √w γ_w`, `w` the largest number of nonzeros in a row or column (`n` if dense); matrix-free: `epsA` supplied by the caller (required keyword) |
 | `eq:epsP` | `epsP_up(α, n, k, T)` | the paper's formula with `u_ℓ = γ_ℓ` (complex `γ_{ℓ+2}`) |

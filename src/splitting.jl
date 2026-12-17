@@ -527,7 +527,7 @@ function _ritz_leading(Amul, n, T; L = 60)
 end
 
 # ------------------------------------------------------------------------------------------------
-# Self-adjoint operators (cor:selfadj, cor:weyl, rem:lanczos)
+# Self-adjoint operators (cor:selfadj, cor:weyl)
 # ------------------------------------------------------------------------------------------------
 
 # σ11 > etaG certified on the whole circle |z − c| = r by the cover of `check_circle`; then, by the
@@ -610,7 +610,7 @@ coupling_hermitian(sc::SplitCertificate) = (sc.hermitian || error("not a Hermiti
     certify_selfadjoint(Amul, n; L = 80, tol = 1e-10, kmax = L, epsA, etaA = 0, kwargs...)
     certify_selfadjoint(A::AbstractMatrix; kwargs...)
 
-Remark rem:lanczos and Corollaries cor:selfadj, cor:weyl for `A = A*`: a Lanczos frame of
+Corollaries cor:selfadj, cor:weyl for `A = A*`: a Lanczos frame of
 converged Ritz vectors ([`lanczos_frame`](@ref)), one certified split (`hermitian = true`), and
 the eigenvalue intervals of G11. Returns `(; split, θ, γ̄, ḡ, enclosure, weyl, frame)` with
 `enclosure = selfadj_enclosure(θ, ḡ, γ̄)` and `weyl = weyl_pairing(θ, ḡ, γ̄, n)`; counts on

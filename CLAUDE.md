@@ -20,7 +20,7 @@ the place in the paper, never both silently.
 | `src/operator.jl` | `LinOp`, `eq:roundA` |
 | `src/couplings.jl` | §3.3 `eq:gram`, `eq:alpha`, `prop:almostortho` factors |
 | `src/farblock.jl` | §4 the sweep (`trace_sweep`) and `prop:fpchecks` (`certify_far_block`) |
-| `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos`, §5.3 depth search (floating point) |
+| `src/frame.jl` | §5.1 `def:Q`, §5.2 depth search, `lanczos_frame` (floating point) |
 | `src/splitting.jl` | §5 `certify_split`, `resolvent_floor`, `certify_exterior`, `certify_projector`, the compression through `verifyeigall`, entry points |
 | `src/helper.jl` | uncertified floating-point estimates of a run's parameters |
 | `src/dense/` | not part of the paper; the dense pseudospectra code moved from BallArithmetic's `src/pseudospectra` (contour enclosures, block and SVD-frame resolvent floors, pseudospectrum cells, the Sylvester resolvent bound, the Gram transform, `CertifScripts`), with `ext/DistributedExt.jl`, `test/dense/`, `docs/src/dense/` |
@@ -34,8 +34,7 @@ the place in the paper, never both silently.
 - Scalar directed rounding is round-to-nearest plus one `nextfloat`/`prevfloat`; it does not touch
   the hardware rounding mode, so it is safe inside threads. Do not use `setrounding` in this
   package.
-- Every hypothesis is checked: `σ11σ22 > γ1γ2` before thm:assembly, `‖R2‖ < 1` before
-  lem:neumann, `α < 1`, `D ∪ Γ ⊆ {|z| > ḡ}` for prop:count, the two checks of prop:fpchecks. A
+- Every hypothesis is checked: `σ11σ22 > γ1γ2` before thm:assembly, `α < 1`, `D ∪ Γ ⊆ {|z| > ḡ}` for prop:count, the two checks of prop:fpchecks. A
   routine that cannot certify returns `ok = false` and a zero bound.
 - γ1 and γ2 are kept separate; never replace them by their maximum.
 - The false forms of the old code must not come back: the floor σ11σ22/(σ11+σ22+max γ) without a

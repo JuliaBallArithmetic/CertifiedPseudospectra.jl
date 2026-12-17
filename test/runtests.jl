@@ -283,7 +283,7 @@ end
         end
     end
 
-    @testset "Hermitian: cor:selfadj, cor:weyl, rem:lanczos" begin
+    @testset "Hermitian: cor:selfadj, cor:weyl, lanczos_frame" begin
         rng = MersenneTwister(21)
         n = 300
         λbig = [10.0, 7.0, 5.0, -8.0, -6.0]

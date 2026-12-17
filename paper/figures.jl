@@ -5,8 +5,8 @@
 #                   dimension at which ḡ < R is possible; points with N <= n/2 and d_min >= 1, red
 #                   where d_min > N. Drawn here from the record of bench/reach_diagnostic.jl (or,
 #                   with SOURCE=october, from the deposited reach/reach_diagnostic.nighthawk.csv).
-#   fig:maps, fig:bz the maps of bench/paper_maps.jl and bench/draw_bz_map.jl, which draw them
-#                   themselves into images/; this script only copies them (below).
+#   fig:certmap, fig:certmapb, fig:bzmap   the maps of bench/paper_maps.jl and
+#                   bench/draw_bz_map.jl, which draw them themselves into images/; this script only copies them (below).
 #
 # Written: images/figures.reach_necessary.<source>.<commit>.<host>.pdf in the dataset directory of
 # bench/datadir.jl. With PAPER=<directory> (the figures/ of the paper), the files the paper includes

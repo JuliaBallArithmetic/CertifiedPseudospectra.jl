@@ -173,7 +173,8 @@ end
 """
     lanczos_frame(Amul, n, L; tol = 1e-10, kmax = L) -> (Q, info)
 
-Remark rem:lanczos, for Hermitian A: `L` Lanczos steps (full reorthogonalisation, twice), Ritz
+A frame for Hermitian A, in floating point (Remark rem:lanczos of the paper until 2026-12-11, no
+longer in it; Corollary cor:selfadj holds for any frame): `L` Lanczos steps (full reorthogonalisation, twice), Ritz
 pairs `(θ_i, s_i)` of `T_L`, residuals `r_i = β_L |(s_i)_L|`, and `Q = Q_L S_C` for the Ritz
 vectors with `r_i ≤ tol · max|θ|`, largest `|θ|` first, at most `kmax`. `Q` is not
 re-orthonormalised: its defect α is certified downstream, and γ̄ is taken from the Gram bound on
