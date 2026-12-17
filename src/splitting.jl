@@ -2,7 +2,7 @@
 # eq:gram (§3.3) and σ11 from the compression (§3.2), fed to §2: the resolvent bound
 # (thm:assembly with eq:farshort), the inclusion (prop:complete), the counts (prop:count), the
 # exterior with isolation discs (cor:agree) and the gap (cor:gap), with the frame only almost
-# orthonormal (prop:almostortho, sec:almostortho).
+# orthonormal (prop:almostortho, §2.5; lem:homotopy, §3.2).
 #
 # The eigenvalues of the compression. The frame Q is orthonormal only to rounding, Q = ZS its polar
 # decomposition, and the compression the theorems are about is X = Z*AZ, while what is formed is the

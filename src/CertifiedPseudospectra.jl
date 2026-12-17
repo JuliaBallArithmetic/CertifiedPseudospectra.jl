@@ -11,12 +11,12 @@ BallArithmetic's.
     twoblock.jl      §2 thm:assembly, prop:blockdom, eq:farshort, prop:complete, prop:count
                      (circle and union covers), prop:projector, cor:selfadj, cor:weyl
     operator.jl      eq:roundA, the operator and its rounding model
-    couplings.jl     §3.3 eq:gram; α, the pencil and the factors of prop:almostortho
+    couplings.jl     §3.3 eq:gram; §2.5 α, the pencil and the factors of prop:almostortho
     farblock.jl      §4 eq:mincert, prop:ladder, eq:sweep, sec:fpsweep (eq:epsP, lem:onestep,
                      eq:FI, eq:Ft, eq:FIt, prop:fpchecks, rem:impl, alg:fpsweep)
     frame.jl         §5.1 def:Q (two-sided frame), rem:lanczos (floating point)
-    splitting.jl     §5 the certified splitting, the counts through verifyeigall and the
-                     homotopy of prop:almostortho, cor:agree, cor:gap, the self-adjoint case
+    splitting.jl     §5 the certified splitting, the counts through verifyeigall and
+                     lem:homotopy (§3.2), cor:agree, cor:gap, the self-adjoint case
     helper.jl        uncertified helpers: floating-point estimates of a run's parameters (the
                      radius, the frame size, the order of the sweep) before it is made
     dense/           the dense pseudospectra code that was BallArithmetic's `src/pseudospectra`:

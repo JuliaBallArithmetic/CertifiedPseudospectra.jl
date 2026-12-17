@@ -45,13 +45,13 @@ Conventions of the code:
 | `src/CertifiedPseudospectra.jl` | module, includes and exports; the file-to-section index in its docstring |
 | `src/twoblock.jl` | §2 `thm:assembly`, `prop:blockdom`, `eq:farshort`, `prop:complete`, `prop:count` and `rem:cover` (circle and union covers), `prop:projector` (the formula), `cor:selfadj`, `cor:weyl` |
 | `src/operator.jl` | `eq:roundA`: the operator and its rounding model |
-| `src/couplings.jl` | §3.3 `eq:gram`; `eq:alpha`; the pencil and the factors of `prop:almostortho` |
+| `src/couplings.jl` | §3.3 `eq:gram`; §2.5 `eq:alpha`; the pencil and the factors of `prop:almostortho` |
 | `src/farblock.jl` | §4 `eq:mincert`, `eq:interp`, `eq:interpt`, `prop:ladder`, `eq:sweep`, §4.3 `sec:fpsweep` (`eq:epsP`, `eq:normbound`, `lem:onestep`, `eq:FI`, `eq:Ft`, `eq:FIt`, `prop:fpchecks`, `rem:impl`, `alg:fpsweep`) |
 | `src/frame.jl` | §5.1 `def:Q`, `rem:lanczos` (floating point) |
-| `src/splitting.jl` | §3.2 `sec:vbd` (σ11 and the inclusions); §5 `sec:exterior`, `cor:agree`, `cor:gap`, `sec:almostortho` (`lem:homotopy`, `eq:etaalpha`); `prop:projector`; the self-adjoint pipeline; entry points |
+| `src/splitting.jl` | §3.2 `sec:vbd` (σ11 and the inclusions); §3.2 `lem:homotopy`, `eq:etaalpha`; §5 `sec:exterior`, `cor:agree`, `cor:gap`; `prop:projector`; the self-adjoint pipeline; entry points |
 | `src/helper.jl` | uncertified floating-point estimates of a run's parameters (radius, frame size, order of the sweep); nothing certified calls it; not in the paper |
 
-## §2 The two-block bound (`src/twoblock.jl`, `src/splitting.jl`)
+## §2 The two-block bound (`src/twoblock.jl`, `src/splitting.jl`, `src/couplings.jl`)
 
 | label | code | notes |
 |---|---|---|
@@ -71,6 +71,8 @@ Conventions of the code:
 | `cor:weyl` | `weyl_pairing` | ordered eigenvalues of G11 located by cumulative counts of disjoint intervals; the radius used is `γ̄`, not the sharper `2γ̄²/(δ_i + (δ_i² + 4γ̄²)^{1/2})` of the corollary (see "Not done") |
 | `rem:lanczos` | `lanczos_frame`, `certify_selfadjoint` | the frame is not re-orthonormalised; γ̄ comes from the Gram bound on the frame computed |
 | `eq:ress`, `prop:essfloor` | not code | |
+| `sec:almostortho`, `eq:alpha` | `frame_alpha` | `α` = `upper_bound_L2_opnorm(Mq − I; svd = true)`, the least of several bounds as the paper says; `frame_data` throws unless `α < 1` |
+| `prop:almostortho`, `eq:alphacond` | `isometry_bounds`, `sigma11_lo` | `σ11 = σ̃11/(1 + α)`, `γ_i/√(1 − α)`; `assembly_floor` applied to these is `eq:alphacond`, the two factors multiplying to `(1+α)/(1−α)` |
 
 ## §3 The small blocks
 
@@ -93,6 +95,7 @@ BallArithmetic's `:miyajima2014_thm10_weyl`; its implementation was not checked 
 |---|---|---|
 | `sec:vbd` (σ11) | `sigma11_lo(sc, z)` | one `svd_lower_bound_sigma_min` of the ball pencil `G − zM`, `G ⊇ Q*AQ`, `M ⊇ Q*Q`, per `z`, divided by `1 + α` (`prop:almostortho`); `method = :svd` is the only method |
 | `sec:vbd` (the counts) | `certify_split(...; compression = :full)`, `_comps`, `_has_counts` | `verifyeigall` on the midpoint of G made complex (`_complex_ball`), at its default: Theorem 2.2 of Rump (2022), falling back to the Schur frame with the recursion of step 6 (`:rump2022aschurstep6`); `inclusion_discs` returns Theorem 2.2's discs when the spectrum is covered and the Gershgorin discs of the transformed matrix otherwise. Components by `overlap_components`, hulls by `ball_hull` |
+| `lem:homotopy`, `eq:etaalpha` | `certify_split` (`etaG`), `_transfers`, `_transfer_circle` | `etaG = η_α + ρ`, `η_α` with `‖G‖` by `upper_bound_L2_opnorm(G; svd = true)`, `ρ` by the same on `rad(G)`; a count read off Ĝ is used only where the cover's `minσ11 > etaG` |
 | `sec:transport`, `rem:vbdcond` | not code | the block-diagonalising route the remark describes is not in the package |
 
 ### §3.3 The couplings (`src/couplings.jl`)
@@ -168,9 +171,6 @@ task runs. The user's `Amul`/`Aadj` must be safe to call from several threads.
 | `cor:gap` | `certify_gap(sc, R)` | `certified` requires the exterior cover, `region_ok` and an exterior count of 1; the isolation discs of `cor:agree` are reported (`isolated`) but not required |
 | `sec:depth` | `depth_search` (`src/frame.jl`) | from `ks = 0`, then from `#{σ_i ≥ R}`, doubled (clamped at `kmax`) and bisected back, first until `ḡ < R` and then until the cover completes; the caller supplies the trial (frame, certified `ḡ`, cover). `bench/effective_frame.jl` and `bench/certify_feasible.jl` carry their own copy of the loop with a single condition |
 | `rem:twice`, `rem:limits` | not code | the cap on `dim Q` is the bench scripts' `ksmax` |
-| `sec:almostortho`, `eq:alpha` | `frame_alpha` | `α` = `upper_bound_L2_opnorm(Mq − I; svd = true)`, the least of several bounds as the paper says; `frame_data` throws unless `α < 1` |
-| `prop:almostortho`, `eq:alphacond` | `isometry_bounds`, `sigma11_lo` | `σ11 = σ̃11/(1 + α)`, `γ_i/√(1 − α)`; `assembly_floor` applied to these is `eq:alphacond`, the two factors multiplying to `κ² = (1+α)/(1−α)` |
-| `lem:homotopy`, `eq:etaalpha` | `certify_split` (`etaG`), `_transfers`, `_transfer_circle` | `etaG = η_α + ρ`, `η_α` with `‖G‖` by `upper_bound_L2_opnorm(G; svd = true)`, `ρ` by the same on `rad(G)`; a count read off Ĝ is used only where the cover's `minσ11 > etaG` |
 | `rem:nokrylov` | the declines | `α < 1` (`frame_data` throws); `prop:fpchecks` (`far.ok`); the cover (`check.ok`); the inclusions (`_has_counts`, `eigencount_*` returning `ok = false`); `minσ11 > etaG` (`_transfers`) |
 
 Entry points (matrix-free signature `(Amul, Aadj, n; kwargs...)` and dense wrappers):
