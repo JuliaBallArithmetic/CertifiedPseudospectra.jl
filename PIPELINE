@@ -28,3 +28,6 @@ bench/sigma11_bounds.jl        : data/sigma11_bounds.{raw,frames}[.cases|.timing
 bench/bz/exp5_bz.jl            : data/exp5_bz.k<KE>.xi<xi>[.discs].<commit>.<host>.tsv, data/frames/exp5_bz.k<KE>.xi<xi>.N<N>.<commit>.<host>.jld2
 bench/bz/paper_map_bz.jl       : data/paper_map_bz.k<KE>.xi<xi>.N<N>.<commit>.<host>.{tsv,jls}, ../bz/L_<KE>.jls (the assembled Ulam matrix, written when not already cached; exp5_bz.jl reads it)
 bench/draw_bz_map.jl           : images/draw_bz_map.<name>.<commit>.<host>.{pdf,png,txt}
+paper/tables.jl                : data/tables.records.<commit>.<host>.{tsv,tex}
+paper/figures.jl               : images/figures.reach_necessary.records.<commit>.<host>.pdf (PAPER=<dir>: copies into the paper)
+paper/dataverse.jl             : archives/frames.*.tar, ../payload/ (the deposit, not sent)
