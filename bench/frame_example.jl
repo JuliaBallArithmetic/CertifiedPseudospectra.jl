@@ -7,9 +7,8 @@
 # formed densely in floating point: a measurement, not a certificate. Beside them σ_{k_s+1},
 # σ_{k_s+1}σ_1 and σ_{k_s+1}^2, which Proposition prop:frame compares with.
 #
-# The paper does not record the seed of its run; this driver draws U and V from
-# MersenneTwister(seed) for each seed in SEEDS (default 1:10), so that the spread over seeds is on
-# record beside any one of them.
+# U and V are drawn, in that order, from MersenneTwister(seed) for each seed in SEEDS; the paper
+# uses seed 3, the default. SEEDS=1:10, say, puts the spread over seeds on record beside it.
 #
 # Record (datadir.jl): data/frame_example.all.<commit>.<host>.tsv, one row per seed and frame,
 # every float in full; a seed already on record at this commit is not computed again.
@@ -19,7 +18,7 @@ using CertifiedPseudospectra, LinearAlgebra, Random, Printf
 include(joinpath(@__DIR__, "datadir.jl"))
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
-const SEEDS = eval(Meta.parse(get(ENV, "SEEDS", "1:10")))
+const SEEDS = eval(Meta.parse(get(ENV, "SEEDS", "3")))
 const n, R, ρ = 200, 0.15, 0.75
 
 "A Haar-random unitary matrix of size n: the Q of a QR of a complex Gaussian, columns rephased."
