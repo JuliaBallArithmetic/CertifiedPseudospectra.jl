@@ -28,29 +28,36 @@
 #   raw      the k × k matrices of the run of 29 September 2026 (BallArithmetic,
 #            benchmarks/resolvent_routes.jl, commit d4b2e43): grcar, randn, triangular, symmetric
 #            at k = 16, 32, 64, the same seeds, on the circle |z| = 1.2‖Ĝ‖₂.
-#   frames   the compressions G11 saved by certify_feasible.jl (and by
-#            effective_frame.jl for grcar500, which has no certify_feasible frame, and kahan500,
-#            none of whose certify_feasible frames passed the cover) in PSOUT/reach/frames: for each operator the frames with k nearest
-#            16 and 64, on the circle |z| = R of the frame.
+#   frames   the compressions G11 saved by certify_feasible.jl (and by effective_frame.jl for
+#            grcar500, which has no certify_feasible frame, and kahan500, none of whose
+#            certify_feasible frames passed the cover), named in the column `frame` of the latest
+#            records <op>.qr of those drivers for this host (datadir.jl, input_records) and read
+#            from data/frames: for each operator the frames whose dimQ is nearest 16 and 64, among
+#            those whose cover passed for certify_feasible, on the circle |z| = R of the frame.
 #
-# NZ points z_j = r exp(2πij/NZ) (default 64). Output, in PSOUT/sigma11_bounds:
-#   data/sigma11_bounds.<set>.<host>.tsv          one row per matrix, z and route
-#   data/sigma11_bounds.<set>.cases.<host>.tsv    one row per matrix: k, r, κ, ‖M − Λ‖, ν, errF, errT
-#   data/sigma11_bounds.<set>.timing.<host>.tsv   one row per matrix and route: precompute, per z
-#   logs/sigma11_bounds.<set>.<host>.log          provenance, the summary, the wall time
+# NZ points z_j = r exp(2πij/NZ) (default 64). Records (datadir.jl), every float written in full:
+#   data/sigma11_bounds.<set>.<commit>.<host>.tsv          one row per matrix, z and route
+#   data/sigma11_bounds.<set>.cases.<commit>.<host>.tsv    one row per matrix: k, r, κ, ‖M − Λ‖, ν, errF, errT
+#   data/sigma11_bounds.<set>.timing.<commit>.<host>.tsv   one row per matrix and route: precompute, per z
+# A matrix already in the cases record at this commit is not computed again. The summary per matrix
+# goes to standard output, which wrun keeps in the log.
 #
-#   JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 julia +1.12 --project=bench bench/sigma11_bounds.jl raw|frames
-using CertifiedPseudospectra, BallArithmetic, LinearAlgebra, Random, Printf, JLD2, TOML
+# henrici_inverse_two_norm_bound is in BallArithmetic after 0.4.1; under a BallArithmetic that does
+# not define it the script stops before computing anything, since rem:vbdcond quotes that route.
+#
+#   wrun JULIA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 bench/sigma11_bounds.jl raw|frames   (wrun --cmd 'julia +1.12 --project=bench')
+using CertifiedPseudospectra, BallArithmetic, LinearAlgebra, Random, Printf, JLD2
 using CertifiedPseudospectra: CertifScripts
 include(joinpath(@__DIR__, "matrices.jl"))
 include(joinpath(@__DIR__, "datadir.jl"))
 BLAS.set_num_threads(parse(Int, get(ENV, "OPENBLAS_NUM_THREADS", "1")))
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
-const HOST = readchomp(`hostname -s`)
 const SET = length(ARGS) >= 1 ? ARGS[1] : "raw"
 const NZ = parse(Int, get(ENV, "NZ", "64"))
-const OUT = joinpath(PSOUT, "sigma11_bounds")
+isdefined(BallArithmetic, :henrici_inverse_two_norm_bound) ||
+    error("BallArithmetic $(pkgversion(BallArithmetic)) does not define henrici_inverse_two_norm_bound, " *
+          "which the route henrici needs: pin a BallArithmetic that has it")
 const ROUTES = ("svd", "vbd_rump", "vbd_miy", "henrici", "tri_inv", "ro2024", "oishi2023",
     "ro2024_best", "oishi2023_best")
 const TRI_ROUTES = ("henrici", "tri_inv", "ro2024", "oishi2023", "ro2024_best", "oishi2023_best")
@@ -76,30 +83,26 @@ const FRAME_OPS = (("grcar500", "effective_frame"), ("airy200", "certify_feasibl
     ("davies200", "certify_feasible"), ("orrsom200", "certify_feasible"),
     ("kahan500", "effective_frame"), ("nos3", "certify_feasible"))
 
+"The frame cases and the records they were read from."
 function frame_cases()
-    dir = joinpath(PSOUT, "reach", "frames")
     cases = Tuple{String, Matrix{ComplexF64}, Float64, Float64}[]
+    inputs = String[]
     for (op, script) in FRAME_OPS
-        files = filter(f -> startswith(f, "$script.$op.qr.N") && endswith(f, ".jld2"),
-            readdir(dir))
-        info = map(files) do f
-            jldopen(joinpath(dir, f)) do d
-                ok = script == "certify_feasible" ? d["cover/ok"] === true : true
-                (f, size(d["G11/mid"], 1), ok)
-            end
-        end
-        info = filter(x -> x[3], info)
+        recs = filter(r -> !occursin(".replay.", basename(r.file)), input_records(script, "$op.qr"))
+        append!(inputs, basename.(getfield.(recs, :file)))
+        info = [(row["frame"], parse(Int, row["dimQ"])) for r in recs for row in r.rows
+                if !isempty(row["frame"]) && (script == "effective_frame" || row["cover_ok"] == "true")]
         isempty(info) && (@warn "no frame for $op"; continue)
         for ktarget in (16, 64)
-            f, k, _ = info[argmin([(abs(x[2] - ktarget), x[2]) for x in info])]
+            f, _ = info[argmin([(abs(x[2] - ktarget), x[2]) for x in info])]
             any(c -> c[1] == "$(op)_$(f)", cases) && continue
-            jldopen(joinpath(dir, f)) do d
+            jldopen(joinpath(FRAMES, f)) do d
                 push!(cases, ("$(op)_$(f)", Matrix{ComplexF64}(d["G11/mid"]), Float64(d["meta/R"]),
                     maximum(d["G11/rad"])))
             end
         end
     end
-    return cases
+    return cases, inputs
 end
 
 # ------------------------------------------------------------------------------------------------
@@ -147,44 +150,18 @@ tri_route(bound, T, errF, errT) = z -> floor_from_T(bound(shifted(T, z)), errF, 
 
 # ------------------------------------------------------------------------------------------------
 
-function provenance()
-    git(dir) = try
-        c = readchomp(`git -C $dir rev-parse --short HEAD`)
-        isempty(readchomp(`git -C $dir status --porcelain --untracked-files=no`)) ? c :
-        c * "+dirty"
-    catch
-        ""
-    end
-    man = TOML.parsefile(joinpath(@__DIR__, "Manifest.toml"))
-    ba = man["deps"]["BallArithmetic"][1]
-    return ["script\tbench/$SCRIPT.jl",
-        "certifiedpseudospectra_commit\t$(git(@__DIR__))",
-        "ballarithmetic\t$(pkgversion(BallArithmetic)) " *
-        join(("$k=$(ba[k])" for k in ("repo-url", "repo-rev", "git-tree-sha1") if haskey(ba, k)),
-            " "),
-        "host\t$HOST", "julia\t$(VERSION)", "julia_threads\t$(Threads.nthreads())",
-        "blas_threads\t$(BLAS.get_num_threads())", "set\t$SET", "nz\t$NZ",
-        "date\t$(Libc.strftime("%Y-%m-%dT%H:%M:%S", time()))"]
-end
-
 function main()
-    t0 = time()
-    mkpath(joinpath(OUT, "data"))
-    mkpath(joinpath(OUT, "logs"))
-    cases = SET == "raw" ? raw_cases() : SET == "frames" ? frame_cases() :
-            error("set must be raw or frames")
-    tag = "$SCRIPT.$SET"
-    flog = open(joinpath(OUT, "logs", "$tag.$HOST.log"), "w")
-    say(s) = (println(s); println(flog, s); flush(flog))
-    foreach(say, provenance())
-    fz = open(joinpath(OUT, "data", "$tag.$HOST.tsv"), "w")
-    fc = open(joinpath(OUT, "data", "$tag.cases.$HOST.tsv"), "w")
-    ft = open(joinpath(OUT, "data", "$tag.timing.$HOST.tsv"), "w")
-    println(fz, "case\tk\tj\tre_z\tim_z\troute\tlower\tratio_to_svd\tsigma_min_float")
-    println(fc, "case\tk\tr\tmax_rad_G11\tnorm_G\tkappa_rump\tslack_rump\tkappa_miy\tslack_miy\t" *
-                "nu_schur\terrF\terrT")
-    println(ft, "case\tk\troute\tprecompute_s\tper_z_s")
+    cases, inputs = SET == "raw" ? (raw_cases(), String[]) : SET == "frames" ? frame_cases() :
+                    error("set must be raw or frames")
+    params = (; set = SET, NZ, inputs = join(inputs, ","))
+    rz = start_record(SCRIPT, SET, ["case", "k", "j", "re_z", "im_z", "route", "lower",
+        "ratio_to_svd", "sigma_min_float"]; params...)
+    rc = start_record(SCRIPT, "$SET.cases", ["case", "k", "r", "max_rad_G11", "norm_G", "kappa_rump",
+        "slack_rump", "kappa_miy", "slack_miy", "nu_schur", "errF", "errT"]; params...)
+    rt = start_record(SCRIPT, "$SET.timing", ["case", "k", "route", "precompute_s", "per_z_s"]; params...)
+    done = Set(first.(recorded_keys(rc.file, "case")))
     for (name, M, r, maxrad) in cases
+        name in done && (println("$name: on record"); continue)
         k = size(M, 1)
         G = BallMatrix(ComplexF64.(M))
         zs = [r * cis(2π * j / NZ) for j in 0:(NZ - 1)]
@@ -239,28 +216,24 @@ function main()
             haskey(evals, route) || continue
             for j in 1:NZ
                 v = evals[route][j]
-                @printf(fz, "%s\t%d\t%d\t%.17g\t%.17g\t%s\t%.17g\t%.17g\t%.17g\n", name, k, j - 1,
-                    real(zs[j]), imag(zs[j]), route, v, v / ref[j], sfl[j])
+                append_row(rz, Any[name, k, j - 1, real(zs[j]), imag(zs[j]), route, v, v / ref[j], sfl[j]])
             end
-            @printf(ft, "%s\t%d\t%s\t%.6g\t%.6g\n", name, k, route, timing[route]...)
+            append_row(rt, Any[name, k, route, timing[route]...])
         end
         kr, km = get(kap, :rump, (NaN, NaN)), get(kap, :miy, (NaN, NaN))
-        @printf(fc, "%s\t%d\t%.17g\t%.3g\t%.17g\t%.6g\t%.6g\t%.6g\t%.6g\t%.6g\t%.3g\t%.3g\n",
-            name, k, r, maxrad, opnorm(M, 2), kr..., km..., nu, errF, errT)
-        foreach(io -> flush(io), (fz, fc, ft))
-        say(@sprintf("\n%s  k = %d  r = %.4g  κ_rump = %.3g  κ_miy = %.3g  ν = %.3g", name, k, r,
+        append_row(rc, Any[name, k, r, maxrad, opnorm(M, 2), kr..., km..., nu, errF, errT])
+        println(@sprintf("\n%s  k = %d  r = %.4g  κ_rump = %.3g  κ_miy = %.3g  ν = %.3g", name, k, r,
             kr[1], km[1], nu))
-        say(@sprintf("  %-10s %12s %12s %12s %12s", "route", "min ratio", "median ratio",
+        println(@sprintf("  %-10s %12s %12s %12s %12s", "route", "min ratio", "median ratio",
             "precompute", "per z"))
         for route in ROUTES
-            haskey(evals, route) || (say(@sprintf("  %-10s failed", route)); continue)
+            haskey(evals, route) || (println(@sprintf("  %-10s failed", route)); continue)
             q = sort(evals[route] ./ ref)
-            say(@sprintf("  %-10s %12.3g %12.3g %12.3g %12.3g", route, q[1], q[(NZ + 1) ÷ 2],
+            println(@sprintf("  %-10s %12.3g %12.3g %12.3g %12.3g", route, q[1], q[(NZ + 1) ÷ 2],
                 timing[route]...))
         end
     end
-    say(@sprintf("\nwall time\t%.1f s", time() - t0))
-    foreach(close, (fz, fc, ft, flog))
+    println("records ", rz.file, " ", rc.file, " ", rt.file)
 end
 
 main()
