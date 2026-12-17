@@ -1,6 +1,7 @@
 # The exterior pseudospectrum map of the Belousov-Zhabotinsky operator A = N∘L at 2^KE cells and
 # noise ξ, on the frame that experiment 5 (bench/bz/exp5_bz.jl) certified at the radius with N
-# eigenvalues outside: R and ks are read from exp5_bz.k<KE>.xi<ξ>.<host>.csv, the frame is rebuilt
+# eigenvalues outside: R and ks are read from the latest record exp5_bz.k<KE>.xi<ξ> of this host
+# (../datadir.jl), the frame is rebuilt
 # as there, the split certified as there (order 8, compression :full), and certify_exterior run with
 # the same cover (64 initial arcs, maxdepth 64) and the same ladder of 12 disc radii, so that the
 # discs drawn are those of the experiment.
@@ -10,14 +11,18 @@
 #
 # The certified lower bound on σ_min(A − zI) is evaluated on a full grid whose resolution is
 # chosen from a measurement of the cost of one point, so that the grid takes about `budget`
-# seconds; each point is one verified SVD of a dim Q × dim Q ball pencil. The dense σ_min is
+# seconds, unless NG=<points per side> fixes it (to repeat a run, NG is the `ng` of its record);
+# each point is one verified SVD of a dim Q × dim Q ball pencil. The dense σ_min is
 # evaluated on a coarse subgrid only, for 2^KE <= 4096 and Im z ≥ 0, since A is real and
 # σ_min(A − z̄I) = σ_min(A − zI).
 #
-# This script only computes and serialises, to paper_map_bz.bz_k<KE>_xi<ξ>_N<N>.<host>.jls; the
+# This script only computes: the numbers the paper quotes (the radius, the frame, ḡ, the grid, the
+# points with a bound, the isolation discs, the dense check, the times) go to the record
+# data/paper_map_bz.k<KE>.xi<ξ>.N<N>.<commit>.<host>.tsv, the grid to the .jls beside it; the
 # figures are drawn by `bench/draw_bz_map.jl`, which runs under `bench/Project.toml`.
 #
-#   OPENBLAS_NUM_THREADS=4 julia -t 16 --project=bench/bz bench/bz/paper_map_bz.jl xi KE N [budget_s] [ncheck]
+#   wrun OPENBLAS_NUM_THREADS=2 bench/bz/paper_map_bz.jl xi KE N [budget_s] [ncheck]
+#                                 (wrun --cmd 'julia +1.12 -t 12 --project=bench/bz')
 
 include(joinpath(@__DIR__, "bzcommon.jl"))
 include(joinpath(@__DIR__, "..", "datadir.jl"))
@@ -28,7 +33,7 @@ const KE = length(ARGS) >= 2 ? parse(Int, ARGS[2]) : 12
 const NOUT = parse(Int, ARGS[3])
 const BUDGET = length(ARGS) >= 4 ? parse(Float64, ARGS[4]) : 900.0
 const NCHECK = length(ARGS) >= 5 ? parse(Int, ARGS[5]) : 15
-const HOST = readchomp(`hostname -s`)
+const SCRIPT = splitext(basename(@__FILE__))[1]
 const NGMIN, NGMAX = 120, 400
 
 # The dense comparison holds one k × k complex matrix and takes its singular values at every check
@@ -36,13 +41,10 @@ const NGMIN, NGMAX = 120, 400
 # are the leading Ritz values instead.
 const DENSEMAX = 4096
 
-const MAPDIR = joinpath(PSOUT, "maps")
-mkpath(MAPDIR)
-
 k = 2^KE
 const TAG = "bz_k$(KE)_xi$(Ξ)_N$(NOUT)"
 
-L, _ = build_L(k)
+L, linfo = build_L(k)
 # `build_L` reads a cache but never writes one, and 2^12 was not cached; write it once so that the
 # four noise sizes do not each re-assemble the Ulam matrix
 let cache = joinpath(OUT, "L_$(KE).jls")
@@ -53,14 +55,11 @@ Amul, Aadj, op, oi = bz_linop(L, l)
 η = oi.eta_rel
 
 # --- the radius and the frame of experiment 5 ----------------------------------------------------------
-exp5 = joinpath(PSOUT, "bz_exp5",
-    "exp5_bz.k$(KE).xi$(Ξ).$(HOST).csv")
-lines = readlines(exp5)
-hdr = split(lines[1], ',')
-rows = [Dict(zip(hdr, split(x, ','))) for x in lines[2:end]]
-row = only(r for r in rows if parse(Int, r["N"]) == NOUT)
+inp = input_record("exp5_bz", "k$(KE).xi$(Ξ)")
+exp5 = inp.file
+row = only(r for r in inp.rows if parse(Int, r["N"]) == NOUT)
 row["cover_ok"] == "true" || error("experiment 5 did not certify N = $NOUT at 2^$KE, ξ = $Ξ")
-R = parse(Float64, row["R"])
+R = read_double(row["R"])
 ksuse = parse(Int, row["ks"])
 @printf("ξ = %.0e, l = %d, N = %d: R = %.10g, ks = %d from %s\n", Ξ, l, NOUT, R, ksuse, basename(exp5))
 
@@ -94,7 +93,8 @@ tprobe = @elapsed for z in probe
     RP.resolvent_floor(sc, z; method = :svd)
 end
 percost = tprobe / length(probe)
-ng = clamp(round(Int, sqrt(BUDGET * Threads.nthreads() / percost)), NGMIN, NGMAX)
+ng = haskey(ENV, "NG") ? parse(Int, ENV["NG"]) :
+     clamp(round(Int, sqrt(BUDGET * Threads.nthreads() / percost)), NGMIN, NGMAX)
 @printf("   one certified point costs %.4f s at %d threads; grid %d × %d, estimated %.0f s\n",
     percost, Threads.nthreads(), ng, ng, ng^2 * percost / Threads.nthreads())
 
@@ -172,7 +172,21 @@ res = (; name = TAG, n = k, k = sc.k, ξ = Ξ, l, R, ks = ksuse, m = 8, N = NOUT
     count = ext.exterior.ok ? ext.count : -1, ext_ok = ext.ok, hyp_ok = ext.exterior.ok,
     region_ok = ext.exterior.region_ok, xc, yc, Dc, Fc, strict, t_cert, t_dense, t_frame,
     t_split, t_ext, zxs, zys, Fz, zc, zhalf, t_zoom)
-let out = joinpath(MAPDIR, "paper_map_bz.$(TAG).$(HOST).jls")
-    Serialization.serialize(out, res)
-    println("wrote ", out)
-end
+rec = start_record(SCRIPT, "k$(KE).xi$(Ξ).N$(NOUT)", ["KE", "xi", "l", "N", "R", "ks", "dimQ", "alpha",
+    "gbar", "abar", "gamma1", "gamma2", "count", "hyp_ok", "region_ok", "discs_ok", "ndiscs", "disc_centres",
+    "disc_radii", "disc_counts", "ng", "half", "bounded", "points", "percost", "t_frame", "t_split",
+    "t_ext", "t_cert", "check_points", "check_bounded", "check_strict", "ratio_min", "ratio_median",
+    "ratio_max", "t_dense", "zoom_half", "t_zoom", "grid"]; KE, xi = Ξ, N = NOUT, budget = BUDGET,
+    ncheck = NCHECK, NG = get(ENV, "NG", ""), source = basename(exp5), L_cached = linfo.cached)
+grid = replace(rec.file, r"\.tsv$" => ".jls")
+Serialization.serialize(grid, res)
+append_row(rec, Any[KE, Ξ, l, NOUT, R, ksuse, sc.k, sc.α, sc.gbar, sc.abar, sc.γ1, sc.γ2,
+    ext.exterior.ok ? ext.count : -1, ext.exterior.ok, ext.exterior.region_ok, ext.ok, length(discs),
+    join((string(d.center) for d in discs), ";"), join((string(d.radius) for d in discs), ";"),
+    join((string(d.count) for d in discs), ";"), ng, half, count(>(0), F), length(F), percost,
+    round(t_frame; digits = 2), round(t_split; digits = 2), round(t_ext; digits = 2),
+    round(t_cert; digits = 2), length(Fc), count(bnd), strict,
+    isempty(ratio) ? NaN : minimum(ratio), isempty(ratio) ? NaN : sort(ratio)[cld(length(ratio), 2)],
+    isempty(ratio) ? NaN : maximum(ratio), round(t_dense; digits = 2), zhalf, round(t_zoom; digits = 2),
+    basename(grid)])
+println("record ", rec.file, ", grid ", grid)

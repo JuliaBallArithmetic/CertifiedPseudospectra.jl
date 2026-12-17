@@ -29,7 +29,9 @@ import BallArithmetic
 using BallArithmetic: mul_up, add_up, sqrt_up, sum_up, gamma_bound, mul_down, add_down, sub_down,
     sqrt_down, div_up, div_down
 
-const OUT = "/home/isaia/ResearchData/KrylovPseudospectra_Data/bz"
+# the assembled matrices mid(L) that build_L caches (build_timing.jl writes them); a cache is an
+# optimisation, and build_L assembles when the file is not there
+const OUT = joinpath(homedir(), "ResearchData", "KrylovPseudospectra_Data", "bz")
 ispowerof2(k) = k > 0 && (k & (k - 1)) == 0
 import IntervalArithmetic
 using IntervalArithmetic: mid
@@ -78,7 +80,7 @@ function build_L(k::Integer)
     bytes = Base.gc_bytes() - b0
     return L, (; k, t_assemble, nnz = nnz(L), bytes,
         maxrad = maximum(IntervalArithmetic.radius.(Li.nzval); init = 0.0),
-        integral_preserving = Q isa RIM.IntegralPreservingDiscretizedOperator)
+        integral_preserving = Q isa RIM.IntegralPreservingDiscretizedOperator, cached = false)
 end
 
 # ---------------------------------------------------------------------------------------------

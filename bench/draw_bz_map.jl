@@ -1,20 +1,21 @@
 # The figures for the Belousov-Zhabotinsky maps of experiment 5, drawn from the results serialised
-# by `bench/bz/paper_map_bz.jl` (paper_map_bz.<tag>.<host>.jls, tag bz_k<KE>_xi<ξ>_N<N>): one figure
-# with one panel per tag given, each panel on its own colour scale with its own colour bar. The two
-# scripts are separate because the computation needs the `bench/bz` project
-# (RigorousInvariantMeasures) and the drawing needs `bench` (CairoMakie).
+# by `bench/bz/paper_map_bz.jl` (the grid beside the latest record paper_map_bz.<tag> of this host,
+# tag k<KE>.xi<ξ>.N<N>): one figure with one panel per tag given, each panel on its own colour scale
+# with its own colour bar, written to images/draw_bz_map.<name>.<commit>.<host>.{pdf,png} of the
+# dataset (datadir.jl), with a .txt beside it naming the records drawn. The two scripts are separate
+# because the computation needs the `bench/bz` project (RigorousInvariantMeasures) and the drawing
+# needs `bench` (CairoMakie).
 #
-#   julia --project=bench bench/draw_bz_map.jl name bz_k12_xi0.1_N4 bz_k16_xi0.1_N4
+#   wrun bench/draw_bz_map.jl map_bz_exp5 k12.xi0.1.N4 k16.xi0.1.N4
+#                                                       (wrun --cmd 'julia +1.12 --project=bench')
 
 using CairoMakie
 using Printf
 import Serialization
 include(joinpath(@__DIR__, "datadir.jl"))
 
-const MAPDIR = joinpath(PSOUT, "maps")
-const FIGDIR = joinpath(@__DIR__, "figures")
-const PAPERDIR = PAPERFIGS
-foreach(mkpath, (FIGDIR, PAPERDIR))
+const SCRIPT = splitext(basename(@__FILE__))[1]
+mkpath(IMAGES)
 
 const INK = RGBf(0.15, 0.15, 0.14)
 const MUTED = RGBf(0.42, 0.42, 0.40)
@@ -26,13 +27,9 @@ const COMPCOL = RGBf(1.0, 1.0, 1.0)
 const NAME = ARGS[1]
 const TAGS = ARGS[2:end]
 
-"The serialised map for this tag, the most recent when several machines have written one."
-function load(tag)
-    pre = "paper_map_bz.$(tag)."
-    cand = [joinpath(MAPDIR, f) for f in readdir(MAPDIR) if startswith(f, pre) && endswith(f, ".jls")]
-    isempty(cand) && error("no $(pre)*.jls in $MAPDIR")
-    return Serialization.deserialize(sort(cand; by = mtime)[end])
-end
+"The record of the map for this tag (the latest of this host) and its serialised grid."
+record_of(tag) = latest_record(DATA, "paper_map_bz.$(tag)")
+load(tag) = Serialization.deserialize(replace(record_of(tag), r"\.tsv$" => ".jls"))
 
 logs(F) = [f > 0 ? log10(f) : NaN for f in F]
 
@@ -103,8 +100,14 @@ for (i, r) in enumerate(have)
     println()
 end
 for ext in ("pdf", "png")
-    p = joinpath(FIGDIR, "$(NAME).$ext")
+    p = joinpath(IMAGES, "$SCRIPT.$(NAME).$(package_commit()).$HOST.$ext")
     save(p, fig; px_per_unit = ext == "png" ? 2 : 1)
-    cp(p, joinpath(PAPERDIR, "$(NAME).$ext"); force = true)
+    println("wrote ", p)
+end
+let p = joinpath(IMAGES, "$SCRIPT.$(NAME).$(package_commit()).$HOST.txt")
+    open(p, "w") do io
+        print(io, run_header(CertifiedPseudospectra, "bench/$SCRIPT.jl"; name = NAME, tags = join(TAGS, ",")))
+        foreach(t -> println(io, basename(record_of(t))), TAGS)
+    end
     println("wrote ", p)
 end

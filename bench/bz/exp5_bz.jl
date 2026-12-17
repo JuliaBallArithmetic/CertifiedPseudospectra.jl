@@ -15,17 +15,21 @@
 # whose boundary passes the hypothesis of prop:count, with the same cover. When 2^KE <= DENSEMAX the
 # dense eigenvalues outside R are compared with the discs and the count.
 #
-# The frame reported at each radius is saved with ../save_certificate.jl to
-# frames/exp5_bz.k<KE>.xi<ξ>.N<N>.<host>.jld2, with the discs.
+# Records (../datadir.jl): data/exp5_bz.k<KE>.xi<ξ>.<commit>.<host>.tsv, one row per radius, and
+# data/exp5_bz.k<KE>.xi<ξ>.discs.<commit>.<host>.tsv, one row per isolation disc; every float in
+# full. ḡ, γ1, γ2 and the disc radii are certified upper bounds, the floor a certified lower bound.
+# A radius on record at this commit is not computed again. The header says whether mid(L) was read
+# from the cache of bzcommon.jl, with the SHA-256 of that file. The frame reported at each radius is
+# saved with ../save_certificate.jl to data/frames/exp5_bz.k<KE>.xi<ξ>.N<N>.<commit>.<host>.jld2,
+# with the discs.
 #
-#   JULIA_NUM_THREADS=8 OPENBLAS_NUM_THREADS=4 julia --project=bench/bz bench/bz/exp5_bz.jl KE xi
+#   wrun JULIA_NUM_THREADS=8 OPENBLAS_NUM_THREADS=2 bench/bz/exp5_bz.jl KE xi
+#                                                   (wrun --cmd 'julia +1.12 --project=bench/bz')
 include(joinpath(@__DIR__, "bzcommon.jl"))
 include(joinpath(@__DIR__, "..", "save_certificate.jl"))
 include(joinpath(@__DIR__, "..", "datadir.jl"))
 
-const HOST = readchomp(`hostname -s`)
-const DIR = joinpath(PSOUT, "bz_exp5")
-mkpath(DIR)
+const SCRIPT = splitext(basename(@__FILE__))[1]
 const KE = parse(Int, ARGS[1])
 const Ξ = parse(Float64, ARGS[2])
 const NMAX = parse(Int, get(ENV, "NMAX", "16"))
@@ -35,7 +39,8 @@ const LRITZ = parse(Int, get(ENV, "LRITZ", "300"))
 const DENSEMAX = 4096
 
 k = 2^KE
-L, _ = build_L(k)
+L, linfo = build_L(k)
+lcache = joinpath(OUT, "L_$(KE).jls")
 l = noise_halfwidth(Ξ, k)
 Amul, Aadj, op, oi = bz_linop(L, l)
 η = oi.eta_rel
@@ -67,13 +72,17 @@ function evaluate(R, ks)
 end
 
 gapN = [N for N in 1:min(NMAX, length(lam) - 1) if abs(lam[N]) > abs(lam[N + 1]) * (1 + 1e-9)]
-base = "$(splitext(basename(@__FILE__))[1]).k$(KE).xi$(Ξ).$(HOST)"
-io = open(joinpath(DIR, base * ".csv"), "w")
-println(io, "KE,xi,N,R,ks,dimQ,gbar,gamma1,gamma2,cover_ok,reason,floor,count,ndiscs,discs_ok,",
-    "max_disc_radius,dense_in_discs,nframes,t")
-discio = open(joinpath(DIR, base * ".discs.csv"), "w")
-println(discio, "KE,xi,N,R,re_center,im_center,radius,count,dense_inside")
+config = "k$(KE).xi$(Ξ)"
+params = (; KE, xi = Ξ, l, NMAX, KSMAX, NRADII, LRITZ, eigenvalues = dense ? "dense" : "Ritz",
+    L_cached = linfo.cached, L_cache = linfo.cached ? "$(basename(lcache)) sha256 $(file_sha256(lcache))" : "")
+rec = start_record(SCRIPT, config, ["KE", "xi", "N", "R", "ks", "dimQ", "gbar", "gamma1", "gamma2",
+    "cover_ok", "reason", "floor", "count", "ndiscs", "discs_ok", "max_disc_radius", "dense_in_discs",
+    "nframes", "t", "frame"]; params...)
+discrec = start_record(SCRIPT, config * ".discs", ["KE", "xi", "N", "R", "re_center", "im_center",
+    "radius", "count", "dense_inside"]; params...)
+done = Set(first.(recorded_keys(rec.file, "N")))
 for N in gapN
+    string(N) in done && continue
     R = sqrt(abs(lam[N]) * abs(lam[N + 1]))
     @printf("N = %d, R = %.6g\n", N, R)
     cache = Dict{Int, Any}()
@@ -91,36 +100,34 @@ for N in gapN
     end
     b = f(hi)
     tt = sum(v.t for v in values(cache))
-    framefile = joinpath(DIR, "frames", "exp5_bz.k$(KE).xi$(Ξ).N$(N).$(HOST).jld2")
+    framefile = joinpath(FRAMES, "exp5_bz.k$(KE).xi$(Ξ).N$(N).$(package_commit()).$(HOST).jld2")
     if !b.ok
         save_certificate(framefile, b.sc, op; R, chk = b.e, script = "bench/bz/exp5_bz.jl",
-            operator = "bz", KE, xi = Ξ, N, ks = b.ks)
-        @printf(io, "%d,%g,%d,%.17g,%d,%d,%.17g,%.6g,%.6g,false,%s,,,,,,,%d,%.1f\n", KE, Ξ, N, R, b.ks,
-            b.sc.k, b.sc.gbar, b.sc.γ1, b.sc.γ2, b.e === nothing ? "gbar" : string(b.e.reason),
-            length(cache), tt)
-        flush(io)
+            operator = "bz", KE, xi = Ξ, N, ks = b.ks, record = basename(rec.file))
+        append_row(rec, Any[KE, Ξ, N, R, b.ks, b.sc.k, b.sc.gbar, b.sc.γ1, b.sc.γ2, false,
+            b.e === nothing ? "gbar" : string(b.e.reason), "", "", "", "", "", "", length(cache),
+            round(tt; digits = 1), basename(framefile)])
         continue
     end
     td = @elapsed (ext = RP.certify_exterior(b.sc, R; nθ = 64, nradii = NRADII, maxdepth = 64,
         method = :svd))
     good = [d for d in ext.discs if isfinite(d.radius)]
     save_certificate(framefile, b.sc, op; R, chk = ext.exterior, discs = good,
-        script = "bench/bz/exp5_bz.jl", operator = "bz", KE, xi = Ξ, N, ks = b.ks, count = ext.count)
+        script = "bench/bz/exp5_bz.jl", operator = "bz", KE, xi = Ξ, N, ks = b.ks, count = ext.count,
+        record = basename(rec.file))
     out = dense ? [z for z in lam if abs(z) > R] : ComplexF64[]
     inside(d) = count(z -> abs(z - d.center) < d.radius, out)
     din = dense ? (all(z -> any(d -> abs(z - d.center) < d.radius, good), out) &&
                    all(d -> inside(d) == d.count, good)) : missing
     for d in ext.discs
-        @printf(discio, "%d,%g,%d,%.17g,%.17g,%.17g,%.6g,%d,%s\n", KE, Ξ, N, R, real(d.center),
-            imag(d.center), d.radius, d.count, dense && isfinite(d.radius) ? string(inside(d)) : "")
+        append_row(discrec, Any[KE, Ξ, N, R, real(d.center), imag(d.center), d.radius, d.count,
+            dense && isfinite(d.radius) ? string(inside(d)) : ""])
     end
-    @printf(io, "%d,%g,%d,%.17g,%d,%d,%.17g,%.6g,%.6g,true,%s,%.6g,%d,%d,%s,%.6g,%s,%d,%.1f\n", KE, Ξ, N, R,
-        b.ks, b.sc.k, b.sc.gbar, b.sc.γ1, b.sc.γ2, string(b.e.reason), b.e.floor, ext.count,
-        length(ext.discs), ext.ok, maximum((d.radius for d in good); init = 0.0), string(din),
-        length(cache), tt + td)
+    append_row(rec, Any[KE, Ξ, N, R, b.ks, b.sc.k, b.sc.gbar, b.sc.γ1, b.sc.γ2, true, string(b.e.reason),
+        b.e.floor, ext.count, length(ext.discs), ext.ok, maximum((d.radius for d in good); init = 0.0),
+        string(din), length(cache), round(tt + td; digits = 1), basename(framefile)])
     @printf("   count %d (N = %d), %d discs, all closed %s, dense inside %s (%.1f s)\n", ext.count, N,
         length(ext.discs), ext.ok, string(din), td)
-    flush(io); flush(discio); flush(stdout)
+    flush(stdout)
 end
-close(io); close(discio)
-println("done")
+println("done, records ", rec.file, " and ", discrec.file)
