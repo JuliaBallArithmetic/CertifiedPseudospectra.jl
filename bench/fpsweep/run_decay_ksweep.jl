@@ -1,10 +1,12 @@
 # Certified gbar, gamma1, gamma2 at every frame size k=1,...,256 (capped at n-2) for the
 # gallery used in the KrylovPseudospectra paper's decay figure. gbar is from sweep+fp_checks
 # (Section sec:fpsweep of the paper, order m=8); gamma1, gamma2 from certify_frame's Gram
-# matrices (Section sec:coupling). Output: operator,k,gbar,g1,g2,abar,R CSV.
-include(joinpath(homedir(), "Code", "CertifiedPseudospectra.jl", "bench", "fpsweep", "FPSweep.jl"))
+# matrices (Section sec:coupling). Output: operator,k,gbar,g1,g2,abar,R CSV, written to
+# ~/ResearchData/KrylovPseudospectra_Data/fpsweep/results/run_decay_ksweep.<host>.csv (DATA of
+# operators.jl); it was written under ~/scratch until 2026-12-17.
+include(joinpath(@__DIR__, "FPSweep.jl"))
 using .FPSweep
-include(joinpath(homedir(), "Code", "CertifiedPseudospectra.jl", "bench", "fpsweep", "operators.jl"))
+include(joinpath(@__DIR__, "operators.jl"))
 using SparseArrays, LinearAlgebra, Printf
 
 names14 = ["rdb200","rdb800l","rdb2048","nos3","olm1000","qh1484","grcar500","kahan500",
@@ -16,7 +18,8 @@ rfracs = Dict("rdb200"=>10,"rdb800l"=>10,"rdb2048"=>10,"nos3"=>8,"olm1000"=>10,"
 PMAX = 4   # m = 8
 KMAX = 256
 
-outpath = joinpath(homedir(), "scratch", "krylov_matrices", "decay_sweep_certified.csv")
+outpath = joinpath(DATA, "results", "$(splitext(basename(@__FILE__))[1]).$(readchomp(`hostname -s`)).csv")
+mkpath(dirname(outpath))
 csv = open(outpath, "w")
 println(csv, "operator,k,gbar,g1,g2,abar,R")
 
