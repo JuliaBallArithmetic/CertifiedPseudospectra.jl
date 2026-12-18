@@ -28,6 +28,12 @@
 # checked against the MD5 that Dataverse gives for it. MANIFEST.sha256 at the root covers the files
 # of the payload only.
 #
+# PACK=<stem>=<regex> puts the files of data/ whose names match <regex> into one archive
+# data/<stem>.tar.gz in place of the files themselves (GNU tar in name order with fixed owner and
+# time, gzip -n, so that the same files give the same archive; extracting it in data/ restores
+# them), and says so in the README. Harvard Dataverse refused the six copies of the Manifest of
+# bench/bz as loose files (HTTP 403 Forbidden on /add); the other Manifests went through.
+#
 #   wrun [COMMIT=...] [PREFIX=... BASE_README=...] paper/dataverse.jl
 #                                                       (wrun --cmd 'julia +1.12 --project=paper')
 using CertifiedRecords, Printf
@@ -57,6 +63,27 @@ indataset(dir) = isempty(PREFIX) ? dir : "$PREFIX/$dir"
 files = NamedTuple[]
 for (dir, sub) in (("data", DATA), ("images", IMAGES), ("logs", LOGS))
     append!(files, [(; path = joinpath(sub, f), directory = indataset(dir)) for f in plainfiles(dir, sub)])
+end
+
+# PACK: the files of data/ that the server would not take as loose files, in one archive
+const PACK = get(ENV, "PACK", "")
+packed = String[]
+if !isempty(PACK)
+    stem, pat = split(PACK, '='; limit = 2)
+    re = Regex(pat)
+    packed = sort([basename(f.path) for f in files if f.directory == indataset("data") && occursin(re, basename(f.path))])
+    isempty(packed) && error("PACK=$PACK matches no file of data/")
+    filter!(f -> !(f.directory == indataset("data") && basename(f.path) in packed), files)
+    mkpath(ARCHIVES)
+    packpath = joinpath(ARCHIVES, "$stem.tar.gz")
+    listfile = packpath * ".list"
+    write(listfile, join(packed, "\n") * "\n")
+    run(pipeline(`tar --create --file=- --directory=$DATA --dereference --sort=name
+                  --mtime=2026-01-01T00:00:00Z --owner=0 --group=0 --numeric-owner --format=gnu
+                  --files-from=$listfile`, `gzip -n -9`, packpath))
+    rm(listfile)
+    push!(files, (; path = packpath, directory = indataset("data")))
+    println("data: $(length(packed)) files in $stem.tar.gz, $(filesize(packpath)) bytes")
 end
 
 # the frames: series <driver>.<operator> (the first two dotted parts of the name) and <commit>.<host>
@@ -95,11 +122,21 @@ end
 readme = joinpath(ARCHIVES, "README.$(package_commit()).$HOST.md")
 open(readme, "w") do io
     write(io, read(joinpath(@__DIR__, "dataverse_README.md"), String))
+    if !isempty(packed)
+        println(io, "\nThe files ", join(("`$p`" for p in packed), ", "), " are in `data/$(first(split(PACK, '='))).tar.gz` " *
+                    "and not beside it: Harvard Dataverse refused them as loose files (HTTP 403 Forbidden). " *
+                    "`tar -xzf` in `data/` restores them byte for byte; their SHA-256 are listed below.")
+    end
     println(io, "\n## Files\n")
     println(io, "| path | bytes |")
     println(io, "|---|---:|")
     for f in sort(files; by = f -> (f.directory, basename(f.path)))
         println(io, "| `$(f.directory)/$(basename(f.path))` | $(filesize(f.path)) |")
+    end
+    if !isempty(packed)
+        println(io, "\nThe SHA-256 of the files in the archive:\n\n```")
+        foreach(p -> println(io, file_sha256(joinpath(DATA, p)), "  ", p), packed)
+        println(io, "```")
     end
     println(io, "\n## The header of every record\n")
     for f in filter(f -> f.directory == indataset("data") && endswith(f.path, ".tsv"), files)
