@@ -496,4 +496,5 @@ include("test_depth_search.jl")
 include("test_distributed_sigma11.jl")
 include("test_circle_trace.jl")
 include("test_sample_offset.jl")
+include("test_check_circle_direct.jl")
 

@@ -49,6 +49,7 @@ include("dense/svd_frame_floor.jl")
 include("dense/pseudospectrum_cells.jl")
 include("dense/sylvester_resolvent_bound.jl")
 include("dense/CertifScripts.jl")
+include("dense/direct_cover.jl")
 
 # The flag that says a result is proved, as BallArithmetic's `iscertified` reads it, and the
 # name the flag had in BallArithmetic 0.3.0, which still resolves with a deprecation warning
@@ -89,5 +90,8 @@ export CouplingEstimator, CouplingNone, CouplingARSolve, CouplingOffDirect
 export ResolventBoundConfig, config_v1, config_v2, config_v3, config_v2p5
 export ParametricResolventResult, parametric_resolvent_bound, SVDWarmStart
 export estimate_2norm, find_optimal_split, compare_all_configs
+
+# The direct dense certification of a circle, the baseline of bench/dense_baseline.jl (dense/)
+export dense_sigma_min_lo, check_circle_direct
 
 end

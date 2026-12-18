@@ -28,6 +28,7 @@ the log, with `--cmd 'julia +1.12 --project=bench'` (`bench/bz` for the BZ drive
 | `effective_frame.jl` | 3 | the certified ḡ against the dense ‖G22‖, the frame size found by doubling and bisection |
 | `frame_exact_sv.jl` | 3 | ‖G22‖ for frames from bidiagonalisation and from dense singular vectors |
 | `certify_feasible.jl` | 4 | the full certificate on the circle, with the count, where experiment 3 found ḡ < R |
+| `dense_baseline.jl` | 4 | the direct dense certification at the radii of tab:cert: the cover of `count_exterior` with one `svdbox` of A − zI per point (`check_circle_direct`), and the count from one `verifyeigall` of A, beside the certificate's record |
 | `paper_maps.jl` | 4 | the certified floor on a grid at a radius and frame given by experiment 4 |
 | `bz/exp5_bz.jl` | 5 | the certificate and the isolation discs on the Belousov-Zhabotinsky operator, applied as two maps |
 | `bz/paper_map_bz.jl`, `draw_bz_map.jl` | 5 | the certified floor on a grid for experiment 5, computed and drawn |
