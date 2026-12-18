@@ -3,6 +3,11 @@ message: "If you use CertifiedPseudospectra.jl, please cite the paper of the par
 title: "CertifiedPseudospectra.jl"
 type: software
 version: 0.2.0
+doi: 10.5281/zenodo.24751949
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25332823
+    description: "The archive of version 0.2.0"
 authors:
   - family-names: Nisoli
     given-names: Isaia
