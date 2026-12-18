@@ -26,5 +26,5 @@ CertifiedPseudospectra.jl it was run from, and the machine:
 The matrices of Matrix Market and SuiteSparse are not included: `bench/fetch_matrices.jl`
 downloads them from their sources and checks their SHA-256.
 
-`MANIFEST.sha256` holds the SHA-256 of every other file of the dataset; `sha256sum -c
-MANIFEST.sha256` checks them from the root.
+`MANIFEST.sha256`, at the root of the dataset, holds the SHA-256 of the files listed below, by
+their path in the dataset; `sha256sum -c MANIFEST.sha256`, run at the root, checks them.
