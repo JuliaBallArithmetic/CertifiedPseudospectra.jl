@@ -1,5 +1,7 @@
 # CertifiedPseudospectra.jl
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24751949.svg)](https://doi.org/10.5281/zenodo.24751949)
+
 Certified bounds on pseudospectra, resolvents and eigenvalue counts of matrices and of linear
 operators given by `x ↦ Ax` and `x ↦ A*x`, in ball arithmetic on
 [BallArithmetic.jl](https://github.com/JuliaBallArithmetic/BallArithmetic.jl). The package has two
@@ -125,3 +127,6 @@ If you use the package, cite the paper of the layer you use (`CITATION.cff` list
   arXiv:2602.19435 (2026);
 - A. Blumenthal, I. Nisoli and T. Taylor-Crush, *A pseudospectral approach to rigorous numerical
   estimation of resonances of transfer operators*, arXiv:2507.09021 (2025).
+
+The software itself is archived on Zenodo: concept DOI 10.5281/zenodo.24751949, which resolves to
+the latest version; version 0.2.0 is 10.5281/zenodo.25332823.
