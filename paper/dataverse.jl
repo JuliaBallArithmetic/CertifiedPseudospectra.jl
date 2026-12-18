@@ -76,12 +76,12 @@ if !isempty(PACK)
     filter!(f -> !(f.directory == indataset("data") && basename(f.path) in packed), files)
     mkpath(ARCHIVES)
     packpath = joinpath(ARCHIVES, "$stem.tar.gz")
-    listfile = packpath * ".list"
-    write(listfile, join(packed, "\n") * "\n")
+    packlist = packpath * ".list"
+    write(packlist, join(packed, "\n") * "\n")
     run(pipeline(`tar --create --file=- --directory=$DATA --dereference --sort=name
                   --mtime=2026-01-01T00:00:00Z --owner=0 --group=0 --numeric-owner --format=gnu
-                  --files-from=$listfile`, `gzip -n -9`, packpath))
-    rm(listfile)
+                  --files-from=$packlist`, `gzip -n -9`, packpath))
+    rm(packlist)
     push!(files, (; path = packpath, directory = indataset("data")))
     println("data: $(length(packed)) files in $stem.tar.gz, $(filesize(packpath)) bytes")
 end
