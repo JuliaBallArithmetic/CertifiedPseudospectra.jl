@@ -20,6 +20,11 @@
 # the first radius and of the verifyeigall, to size the full run. RADII=N1,N2,... keeps only those
 # radii.
 #
+# MAXEVALS=m stops the cover of a radius after m points, written as reason `budget` with
+# cover_ok false: a stop of this driver's, not one of the three outcomes of rem:cover, needed
+# because where σ_min(A − zI) is positive but small against R the cover bisects for as many points
+# as R/σ_min. Unset or 0, there is no budget, as in certify_feasible.
+#
 # Record (datadir.jl): data/dense_baseline.<op>[.timing].<commit>.<host>.tsv, one row per radius,
 # keyed by N; `floor` and `count` certified, every float written in full.
 #
@@ -38,6 +43,11 @@ KRYLOV = get(ENV, "KRYLOV", "october")
 RADII = haskey(ENV, "RADII") ? Set(parse.(Int, split(ENV["RADII"], ","))) : nothing
 const NTHETA = 64
 const MAXDEPTH = 64
+const MAXEVALS = parse(Int, get(ENV, "MAXEVALS", "0"))
+
+struct BudgetSpent <: Exception end
+# a BudgetSpent thrown inside the threads of the cover reaches here wrapped in a TaskFailedException
+isbudget(err) = occursin("BudgetSpent", sprint(showerror, err))
 
 errstring(err) = replace(first(sprint(showerror, err), 200), "\t" => " ", "\n" => " ")
 
@@ -88,7 +98,7 @@ for nm in names
          "krylov_floor", "krylov_nevals", "krylov_count", "krylov_count_ok", "krylov_t",
          "krylov_nframes", "dense_min_sigma", "error"];
         operator = name, MODE, KRYLOV, RADII = RADII === nothing ? "" : join(sort!(collect(RADII)), ","),
-        ntheta = NTHETA, maxdepth = MAXDEPTH, inputs = inputnames)
+        ntheta = NTHETA, maxdepth = MAXDEPTH, MAXEVALS, inputs = inputnames)
     done = Set(first.(recorded_keys(rec.file, "N")))
     all(r -> r["N"] in done, rows) && (@printf("%s: every radius on record\n", name); continue)
     ve, teig = try
@@ -103,13 +113,21 @@ for nm in names
         R = parse(Float64, r["R"])
         kr = Any[r["cover_ok"], r["reason"], r["floor"], r["nevals"], r["count"], r["count_ok"],
                  r["t"], r["nframes"], r["dense_min_sigma"]]
+        spent = Threads.Atomic{Int}(0)
+        σb(z) = (MAXEVALS > 0 && Threads.atomic_add!(spent, 1) >= MAXEVALS && throw(BudgetSpent());
+                 σlo(z))
+        cnt, cok = ve === nothing ? (0, false) : eigencount_outside(ve, R)
+        cov = ve === nothing ? "" : ve.spectrum_covered
+        t0 = time()
         row = try
-            tv = @elapsed (chk = check_circle_direct(σlo, 0.0, R; nθ = NTHETA, maxdepth = MAXDEPTH))
-            cnt, cok = ve === nothing ? (0, false) : eigencount_outside(ve, R)
-            Any[name, n, N, R, chk.ok, chk.reason, chk.floor, chk.nevals, tv, cnt, cok,
-                cok && cnt == N, teig, ve === nothing ? "" : ve.spectrum_covered, kr..., ""]
+            chk = check_circle_direct(σb, 0.0, R; nθ = NTHETA, maxdepth = MAXDEPTH)
+            Any[name, n, N, R, chk.ok, chk.reason, chk.floor, chk.nevals, time() - t0, cnt, cok,
+                cok && cnt == N, teig, cov, kr..., ""]
         catch err
-            Any[name, n, N, R, "", "", "", "", "", "", "", "", teig, "", kr..., errstring(err)]
+            isbudget(err) ? Any[name, n, N, R, false, "budget", 0.0, MAXEVALS, time() - t0, cnt,
+                                cok, cok && cnt == N, teig, cov, kr..., ""] :
+                            Any[name, n, N, R, "", "", "", "", time() - t0, cnt, cok,
+                                cok && cnt == N, teig, cov, kr..., errstring(err)]
         end
         append_row(rec, row)
     end
